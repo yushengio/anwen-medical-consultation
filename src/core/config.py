@@ -62,6 +62,11 @@ class Settings(BaseSettings):
     MINERU_TIMEOUT: int = 300
     MINERU_BACKEND: str = "pipeline"
 
+    INQUIRY_MAX_ROUNDS: int = 10
+    INQUIRY_MAX_ASK_PER_ROUND: int = 3
+    INQUIRY_SESSION_TTL: int = 3600
+    SYMPTOM_SIMILARITY_THRESHOLD: float = 0.85
+
     # 多模态
     VL_MODEL: str = ""
 

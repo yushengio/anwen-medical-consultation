@@ -555,7 +555,7 @@ async def run_inquiry(
     Returns:
         (assistant_reply, new_state)
     """
-    graph = build_inquiry_graph(deps)
+    graph = getattr(deps, "compiled_graph", None) or build_inquiry_graph(deps)
 
     if existing_state is None:
         # 首轮：初始化状态

@@ -12,6 +12,8 @@ from neo4j import AsyncDriver
 from pydantic import BaseModel, Field
 from pymilvus import MilvusClient
 
+from src.agents.inquiry.ports import GraphRepo, SymptomVectorIndex
+
 
 # ── 第一层：结构化输出模型 ────────────────────────────────────────────────
 class SymptomsOutput(BaseModel):
@@ -89,6 +91,23 @@ async def match_symptoms_in_neo4j(
     unmatched = [s for s in symptoms if s not in matched_set]
     logger.debug(f"Neo4j 精确匹配: 命中={matched}, 未命中={unmatched}")
     return matched, unmatched
+
+
+async def normalize_with_repositories(
+    user_input: str,
+    llm: BaseChatModel,
+    graph_repo: GraphRepo,
+    symptom_index: SymptomVectorIndex,
+) -> dict:
+    normalized = await extract_and_normalize_symptoms(user_input, llm)
+    matched, exact_unmatched = await graph_repo.match_symptoms(normalized)
+    mapped, unmatched = await symptom_index.nearest(exact_unmatched, SIMILARITY_THRESHOLD)
+    return {
+        "matched": matched,
+        "mapped": mapped,
+        "unmatched": unmatched,
+        "all_standard": matched + list(mapped.values()),
+    }
 
 
 SIMILARITY_THRESHOLD = 0.85  # 低于此值视为真正的图谱外症状

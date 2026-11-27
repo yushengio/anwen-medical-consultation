@@ -1,27 +1,15 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 from loguru import logger
 from sqlalchemy import select
 
 from src.agents.inquiry.db_queries import load_patient_context
+from src.agents.inquiry.ports import ConsultationCreate
 from src.agents.inquiry.state import PatientContext
 from src.infra.database import AsyncSessionLocal
 from src.modules.medical.model import Consultation, Department
-
-
-@dataclass
-class ConsultationCreate:
-    patient_id: int | None
-    session_id: str
-    chief_complaint: str
-    diagnosis: str | None
-    department: str | None
-    urgency_level: str = "normal"
-    status: str = "pending_booking"
-    inquiry_result: dict[str, Any] | None = None
 
 
 class PostgresConsultationRepo:

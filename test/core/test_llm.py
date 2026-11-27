@@ -22,11 +22,11 @@ class FakeEmbeddings:
 @pytest.fixture(autouse=True)
 def clear_model_caches():
     get_settings.cache_clear()
-    llm_module.get_chat_model.cache_clear()
-    llm_module.get_embeddings.cache_clear()
+    llm_module._create_chat_model.cache_clear()
+    llm_module._create_embeddings.cache_clear()
     yield
-    llm_module.get_chat_model.cache_clear()
-    llm_module.get_embeddings.cache_clear()
+    llm_module._create_chat_model.cache_clear()
+    llm_module._create_embeddings.cache_clear()
     get_settings.cache_clear()
 
 

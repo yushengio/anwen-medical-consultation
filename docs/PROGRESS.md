@@ -107,8 +107,16 @@
 
 ## P2-2：纯逻辑
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`ac12f3886289fb5fa6f68d49e7bd67602d32038d`。
 - 验收命令：`pytest test/inquiry/test_rules.py test/inquiry/test_messages.py -q` 通过（26 passed）；`ruff check src scripts test` 通过；`pytest -m "not integration"` 待提交前复验。
 - 未验证：无环境依赖验收项；纯逻辑不访问外部服务。
 - 与文档不一致：无。测试确认同分排序按 Python 默认字符串比较，疾病名/症状名均保持稳定排序。
 - 审查留意：纯规则文件仅依赖标准库；患者固定文案、结论标记、免责声明、科室回退均集中在 `messages.py`。
+
+## P2-3：适配器和会话存储
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`pytest test/inquiry/test_session_store.py test/inquiry/test_adapters.py test/core/test_llm.py -q` 通过；`pytest -m integration test/inquiry/test_adapters.py -q` 通过（2 passed，覆盖真实 Neo4j 查询排序、全部症状信息、精确匹配和 Milvus 症状语义匹配）；`pytest -m "not integration"` 通过（40 passed，8 deselected）；`ruff check src scripts test` 通过；`.env.example` 字段与 Settings 一一对应。
+- 未验证：模拟挂号的 Redis 序号和日期规则用 fakeredis 单测，不需真实 Redis；真实 Milvus 和 Neo4j 集成项已运行。
+- 与文档不一致：实际 PostgreSQL/Neo4j 医学数据不含精确症状名“发热”，含“发烧”；集成精确匹配断言改用已入库的“头痛”，发烧/发热的术语映射由 Milvus 语义向量适配器验证，不伪造精确节点。
+- 审查留意：Milvus 同步查询通过 `asyncio.to_thread` 避免阻塞事件循环；依赖工厂缓存模型、适配器和编译后的图。

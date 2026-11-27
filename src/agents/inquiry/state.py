@@ -31,6 +31,7 @@ class CandidateDisease(BaseModel):
     department: str = ""
     checks: list[str] = Field(default_factory=list)
     complications: list[str] = Field(default_factory=list)  # ACOMPANY_WITH 关系
+    easy_get: str = ""
 
 
 # ── 患者上下文（从外部系统加载） ─────────────────────────────────────────
