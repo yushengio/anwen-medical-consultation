@@ -99,8 +99,16 @@
 
 ## P2-1：数据层
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`485377764537786f8cc58cd3de3c10fc51522100`。
 - 验收命令：`alembic upgrade head` 完成 `0002`；`alembic check` 无差异；`python scripts/seed_demo_data.py` 成功保留 203 个患者与 2,000 个 seed 问诊；`pytest -m integration test/inquiry/test_consultation_repo.py -q` 通过（1 passed），验证患者甲病史、匿名记录创建、挂号状态和 JSONB 结果更新可读。
 - 未验证：无；使用本轮 PostgreSQL 环境。
 - 与文档不一致：无。
 - 审查留意：数据访问方法每次自己管理异步 Session；创建及更新错误只写日志且不向问诊调用方抛出。seed 状态比例按 P2 文档更新为 booked 70%、declined 25%、emergency 5%。
+
+## P2-2：纯逻辑
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`pytest test/inquiry/test_rules.py test/inquiry/test_messages.py -q` 通过（26 passed）；`ruff check src scripts test` 通过；`pytest -m "not integration"` 待提交前复验。
+- 未验证：无环境依赖验收项；纯逻辑不访问外部服务。
+- 与文档不一致：无。测试确认同分排序按 Python 默认字符串比较，疾病名/症状名均保持稳定排序。
+- 审查留意：纯规则文件仅依赖标准库；患者固定文案、结论标记、免责声明、科室回退均集中在 `messages.py`。
