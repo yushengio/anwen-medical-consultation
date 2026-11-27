@@ -123,8 +123,16 @@
 
 ## P2-4：状态图
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`d1d1cb5a8cc3f49404b64f96a779b59dc279f0d2`。
 - 验收命令：`pytest test/inquiry/test_graph_scenarios.py -q` 通过（20 passed）；`pytest -m "not integration"` 通过（60 passed，8 deselected）；`ruff check src scripts test` 通过；`from src.agents.tools.worker_tools import WORKER_TOOLS` 且长度为 5 通过。
 - 未验证：状态图使用 FakeChatModel 和内存仓库覆盖场景；真实模型问诊端到端由 P2-6 集成验收负责。
 - 与文档不一致：实际图谱中不存在精确术语“发热”，P2-3 已记录并在本地场景图使用需求指定的术语；集成图谱精确匹配使用实际存在的“头痛”，语义标准化可映射发热/发烧。其余场景按设计文档实现。
 - 审查留意：兼容入口 `run_inquiry` 暂时保留供尚未完成的 P2-5 工具/路由接入；问诊核心状态阶段已收敛到五个持久化阶段。
+
+## P2-5：服务、接口和 Supervisor 接入
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`pytest test/api/test_chat.py -q` 通过（9 passed），覆盖活跃问诊旁路、Supervisor context、首次启动问诊模式、APP_DEBUG 字段、固定 500、非法 session/user ID、空/超长消息、SSE 元数据和 return_direct；`pytest -m "not integration"` 通过（69 passed，8 deselected）；`ruff check src scripts test` 通过；指定应用模块导入通过。
+- 未验证：无本任务要求的 Docker/API 验收项；HTTP 行为由 FastAPI TestClient 和依赖替身验证。
+- 与文档不一致：无。
+- 审查留意：Supervisor factory 延迟到空闲模式才初始化，活跃问诊由 Redis state key 直接分流；流式 Supervisor 调用显式传 `context`，问诊结果作为单个 token 发出。

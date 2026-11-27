@@ -7,7 +7,7 @@ from pymilvus import MilvusClient
 from src.agents.inquiry.adapters.milvus_symptoms import MilvusSymptomIndex
 from src.agents.inquiry.adapters.mock_appointment import MockAppointmentService
 from src.agents.inquiry.adapters.neo4j_graph import Neo4jGraphRepo
-from src.agents.inquiry.state import InquiryHandoffPayload
+from src.agents.inquiry.state import InquiryResult
 from src.core.config import get_settings
 from src.core.llm import get_embeddings
 
@@ -23,7 +23,7 @@ async def test_mock_appointment_moves_sunday_to_monday_and_increments(fake_redis
 
     monkeypatch.setattr(appointment_module, "date", Sunday)
     service = MockAppointmentService(fake_redis)
-    payload = InquiryHandoffPayload(department="呼吸内科")
+    payload = InquiryResult(department="呼吸内科")
 
     first = await service.book(payload)
     second = await service.book(payload)
@@ -47,7 +47,7 @@ async def test_mock_appointment_does_not_shift_non_sunday(fake_redis, monkeypatc
             return date(2026, 11, 30)
 
     monkeypatch.setattr(appointment_module, "date", Monday)
-    result = await MockAppointmentService(fake_redis).book(InquiryHandoffPayload(department="内科"))
+    result = await MockAppointmentService(fake_redis).book(InquiryResult(department="内科"))
     assert result.date == (date(2026, 11, 30) + timedelta(days=1)).isoformat()
 
 

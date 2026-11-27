@@ -55,10 +55,6 @@ class InquiryResult(BaseModel):
     low_discrimination: bool = False
 
 
-# 兼容 P2-5 将移除的旧 Worker 工具导入路径。
-InquiryHandoffPayload = InquiryResult
-
-
 class InquiryState(BaseModel):
     messages: Annotated[list[BaseMessage], add_messages] = Field(default_factory=list)
     user_id: str = "anonymous"
@@ -79,7 +75,3 @@ class InquiryState(BaseModel):
     pending_ask_symptoms: list[str] = Field(default_factory=list)
     candidate_diseases: list[CandidateDisease] = Field(default_factory=list)
     result: InquiryResult | None = None
-
-    @property
-    def handoff_payload(self) -> InquiryResult | None:
-        return self.result

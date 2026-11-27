@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from src.agents.inquiry.state import CandidateDisease, InquiryHandoffPayload, PatientContext
+from src.agents.inquiry.state import CandidateDisease, InquiryResult, PatientContext
 
 
 @dataclass
@@ -52,4 +52,4 @@ class ConsultationRepo(Protocol):
 
 
 class AppointmentService(Protocol):
-    async def book(self, result: InquiryHandoffPayload) -> Appointment: ...
+    async def book(self, result: InquiryResult) -> Appointment: ...

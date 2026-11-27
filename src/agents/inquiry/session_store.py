@@ -33,8 +33,6 @@ class InquirySessionStore:
     async def save(self, ctx: UserContext, state: InquiryState) -> None:
         payload: dict[str, Any] = state.model_dump(mode="json")
         payload["messages"] = messages_to_dict(state.messages)
-        if payload.get("handoff_payload") is not None:
-            payload["handoff_payload"] = state.handoff_payload.model_dump(mode="json")
         await self.redis.set(self.key(ctx), json.dumps(payload, ensure_ascii=False), ex=self.ttl)
 
     async def clear(self, ctx: UserContext) -> None:

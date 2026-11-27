@@ -32,7 +32,7 @@ from src.agents.inquiry.rules import (
     split_long_term_memory,
     weighted_confidence,
 )
-from src.agents.inquiry.state import CandidateDisease, InquiryPhase, InquiryResult, InquiryState, PatientContext
+from src.agents.inquiry.state import CandidateDisease, InquiryPhase, InquiryResult, InquiryState
 from src.agents.inquiry.symptom_normalizer import SymptomsOutput
 
 
@@ -397,41 +397,10 @@ def build_inquiry_graph(deps):
     return graph.compile()
 
 
-async def run_inquiry_turn(
-    state: InquiryState, message: str, deps
-) -> InquiryState:
+async def run_inquiry_turn(state: InquiryState, message: str, deps) -> InquiryState:
     compiled = getattr(deps, "compiled_graph", None) or build_inquiry_graph(deps)
     updated = await compiled.ainvoke({
         **state.model_dump(mode="python"),
         "messages": [*state.messages, HumanMessage(content=message)],
     })
     return InquiryState.model_validate(updated)
-
-
-def build_inquiry_deps(db_session=None):
-    """旧 Supervisor 工具入口的过渡工厂；P2-5 会统一到 service。"""
-    from src.agents.inquiry.deps import get_inquiry_deps
-
-    return get_inquiry_deps()
-
-
-async def run_inquiry(
-    user_message: str,
-    thread_id: str,
-    deps,
-    existing_state: InquiryState | None = None,
-    user_id: str | None = None,
-    long_term_memories: list[str] | None = None,
-) -> tuple[str, InquiryState]:
-    state = existing_state or InquiryState(
-        phase=InquiryPhase.NEW,
-        user_id=user_id or "anonymous",
-        session_id=thread_id,
-        patient_context=PatientContext(
-            patient_id=int(user_id) if user_id and user_id.isdigit() else None,
-            long_term_memories=long_term_memories or [],
-        ),
-    )
-    state = await run_inquiry_turn(state, user_message, deps)
-    reply = next((str(message.content) for message in reversed(state.messages) if isinstance(message, AIMessage)), "")
-    return reply, state

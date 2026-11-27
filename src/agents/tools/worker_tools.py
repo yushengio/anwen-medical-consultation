@@ -4,20 +4,15 @@ from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 
 from src.agents.context import UserContext
-from src.agents.inquiry.graph import build_inquiry_deps, run_inquiry
-from src.agents.inquiry.state import InquiryPhase
+from src.agents.inquiry.service import get_inquiry_service
 from src.agents.workers.drug_agent import get_drug_agent
-from src.agents.workers.inquiry_agent import handle_handoff
 from src.agents.workers.knowledge_agent import get_knowledge_agent
 from src.agents.workers.operation_agent import get_operation_agent
 from src.agents.workers.report_agent import get_report_agent
-from src.core.config import get_settings
-from src.infra.redis_cache import get_checkpointer_redis
 
-settings = get_settings()
 
 # 仅第一轮会发起调用
-@tool
+@tool(return_direct=True)
 async def call_inquiry_agent(message: str, runtime: ToolRuntime[UserContext]) -> str:
     """
     启动智慧问诊流程。
@@ -27,42 +22,8 @@ async def call_inquiry_agent(message: str, runtime: ToolRuntime[UserContext]) ->
     Args:
         message    : 患者描述的症状或问诊需求
     """
-    # 获取当前会话 ID 和用户 ID
-    session_id = runtime.context.session_id
-    user_id = runtime.context.user_id
-    print("🔧工具调用 call_inquiry_agent :", session_id, message)
-
-    deps = build_inquiry_deps()
-
-    # 首轮：初始化空状态，执行第一轮问诊; 调用工作流
-    reply, new_state = await run_inquiry(
-        user_message=message,
-        thread_id=f"{user_id}:{session_id}",
-        deps=deps,
-        existing_state=None,  # 首轮，无历史状态
-        user_id=user_id,
-    )
-
-    # 首轮即收敛（精确症状/急症等）：触发挂号移交，不设活跃标记
-    if new_state.phase == InquiryPhase.END:
-        if new_state.handoff_payload:
-            handoff_reply = await handle_handoff(new_state.handoff_payload)
-            return f"{reply}\n\n---\n{handoff_reply}"
-        return reply
-
-    # 问诊未结束：保存状态，设置活跃标记，等待后续轮次
-    redis = get_checkpointer_redis()
-    state_key = f"inquiry_state:{user_id}:{session_id}"
-    await redis.set(
-        state_key,
-        new_state.model_dump_json(),
-        ex=3600,  # 1 小时过期
-    )
-
-    active_key = f"inquiry_active:{user_id}:{session_id}"
-    await redis.set(active_key, "1", ex=3600)
-
-    return reply
+    result = await get_inquiry_service().handle_turn(runtime.context, message, start=True)
+    return result.reply
 
 
 

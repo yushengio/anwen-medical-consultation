@@ -6,14 +6,14 @@ from datetime import date, timedelta
 from redis.asyncio import Redis
 
 from src.agents.inquiry.ports import Appointment
-from src.agents.inquiry.state import InquiryHandoffPayload
+from src.agents.inquiry.state import InquiryResult
 
 
 class MockAppointmentService:
     def __init__(self, redis: Redis):
         self.redis = redis
 
-    async def book(self, result: InquiryHandoffPayload) -> Appointment:
+    async def book(self, result: InquiryResult) -> Appointment:
         appointment_date = date.today() + timedelta(days=1)
         if appointment_date.weekday() == 6:
             appointment_date += timedelta(days=1)
