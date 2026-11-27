@@ -59,8 +59,16 @@
 
 ## P1-2：合并为一个初始迁移
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`b05ffec3b6cb35201b3da0b6ea3f8e888f0d402e`。
 - 验收命令：`alembic upgrade head` 通过；`alembic check` 输出 `No new upgrade operations detected.`；`alembic downgrade base` 后再次 `alembic upgrade head` 通过；使用 SQLAlchemy Inspector 核对共创建 11 张业务表。
 - 未验证：无环境依赖验收项；使用本轮 P1-1 创建的干净 PostgreSQL 容器。
 - 与文档不一致：无。
 - 审查留意：自增 BigInteger 主键序列由 PostgreSQL 自动生成；`alembic check` 已确认 ORM 和迁移定义无差异。
+
+## P1-3：数据下载
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：删除 `data/raw/medical.json` 后运行 `python scripts/download_data.py`，下载并校验 8,808 条 JSONL 记录成功；再次运行脚本显示有效数据已存在并跳过；独立计数断言通过。
+- 未验证：无环境依赖验收项。
+- 与文档不一致：使用 `conda run` 包装脚本时，conda 的 GBK 输出包装对脚本中文输出发生 Unicode 编码错误；改为直接调用 `tiangong` 环境 Python，并设定 UTF-8 stdout 后按要求重新删除、下载、二次跳过验证。
+- 审查留意：下载先写入同目录临时文件，完整 JSONL 校验至少 8,000 条后通过原子替换更新目标文件。
