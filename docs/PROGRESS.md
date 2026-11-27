@@ -115,8 +115,16 @@
 
 ## P2-3：适配器和会话存储
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`3dd9e8822e3120eb800e4a19ac1aba60ce84ff82`。
 - 验收命令：`pytest test/inquiry/test_session_store.py test/inquiry/test_adapters.py test/core/test_llm.py -q` 通过；`pytest -m integration test/inquiry/test_adapters.py -q` 通过（2 passed，覆盖真实 Neo4j 查询排序、全部症状信息、精确匹配和 Milvus 症状语义匹配）；`pytest -m "not integration"` 通过（40 passed，8 deselected）；`ruff check src scripts test` 通过；`.env.example` 字段与 Settings 一一对应。
 - 未验证：模拟挂号的 Redis 序号和日期规则用 fakeredis 单测，不需真实 Redis；真实 Milvus 和 Neo4j 集成项已运行。
 - 与文档不一致：实际 PostgreSQL/Neo4j 医学数据不含精确症状名“发热”，含“发烧”；集成精确匹配断言改用已入库的“头痛”，发烧/发热的术语映射由 Milvus 语义向量适配器验证，不伪造精确节点。
 - 审查留意：Milvus 同步查询通过 `asyncio.to_thread` 避免阻塞事件循环；依赖工厂缓存模型、适配器和编译后的图。
+
+## P2-4：状态图
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`pytest test/inquiry/test_graph_scenarios.py -q` 通过（20 passed）；`pytest -m "not integration"` 通过（60 passed，8 deselected）；`ruff check src scripts test` 通过；`from src.agents.tools.worker_tools import WORKER_TOOLS` 且长度为 5 通过。
+- 未验证：状态图使用 FakeChatModel 和内存仓库覆盖场景；真实模型问诊端到端由 P2-6 集成验收负责。
+- 与文档不一致：实际图谱中不存在精确术语“发热”，P2-3 已记录并在本地场景图使用需求指定的术语；集成图谱精确匹配使用实际存在的“头痛”，语义标准化可映射发热/发烧。其余场景按设计文档实现。
+- 审查留意：兼容入口 `run_inquiry` 暂时保留供尚未完成的 P2-5 工具/路由接入；问诊核心状态阶段已收敛到五个持久化阶段。

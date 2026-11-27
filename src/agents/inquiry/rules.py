@@ -139,6 +139,8 @@ def select_question_symptoms(
 def booking_intent(message: str) -> BookingIntent:
     if any(word in message for word in REFUSAL_WORDS):
         return BookingIntent.NO
+    if any(phrase in message for phrase in ("没想好", "还没决定", "再考虑", "想一想")):
+        return BookingIntent.UNCLEAR
     if any(word in message for word in ACCEPTANCE_WORDS):
         return BookingIntent.YES
     return BookingIntent.UNCLEAR
