@@ -1,7 +1,8 @@
 # 读取环境变量
 from pydantic_settings import BaseSettings
 from functools import lru_cache
-
+from pathlib import Path
+BASE_DIR = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     APP_NAME: str = "tiangong-agent"
     APP_ENV: str = "dev"
@@ -35,14 +36,20 @@ class Settings(BaseSettings):
     NEO4J_USER: str = "neo4j"
     NEO4J_PASSWORD: str = "medical123"
 
-    # 模型
+    #Qwen模型
     DASHSCOPE_API_KEY: str = ""
-       # 聊天模型
-    BASE_URL_CHAT: str = ""
+    DASHSCOPE_MODEL_FLASH: str = "qwen3.7-flash"
+    DASHSCOPE_MODEL_MAX: str = "qwen3.7-max-2026-06-08"
+    DASHSCOPE_EMBEDDINGS: str = "qwen3.7-text-embedding"
+    DASHSCOPE_BASE_URL_CHAT: str = ""
+
+    #Deepseek模型
     DEEPSEEK_API_KEY: str = ""
-    CHAT_MODEL: str = "deepseek-chat"
-    EMBEDDING_MODEL: str = "text-embedding-v3"
-    VL_MODEL: str = "qwen-vl"
+    DEEPSEEK_MODEL_FLASH: str = "deepseek-v4-flash"
+    DEEPSEEK_MODEL_PRO: str = "deepseek-v4-pro"
+
+    # 多模态
+    VL_MODEL: str = ""
 
     LOG_LEVEL: str = "DEBUG"
     LOG_DIR: str = "logs"
@@ -55,7 +62,7 @@ class Settings(BaseSettings):
         )
 
     # 指定环境变量文件
-    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+    model_config = {"env_file": BASE_DIR / ".env", "env_file_encoding": "utf-8"}
 
 # 保存到内存缓存中。以后直接获取。
 @lru_cache  # lru 把对象实例保存到内存中。这是一种单例的实现

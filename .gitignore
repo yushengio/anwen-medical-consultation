@@ -3,6 +3,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 docker
+.vscode/
+data/raw/
+.ruff_cache/
 # C extensions
 *.so
 
@@ -71,7 +74,6 @@ instance/
 .scrapy
 
 # Sphinx documentation
-docs
 
 # PyBuilder
 .pybuilder/

@@ -15,7 +15,6 @@ services:
   postgres:
     image: postgres:17.9
     container_name: tiangong-postgres
-    restart: always
     environment:
       POSTGRES_USER: medical
       POSTGRES_PASSWORD: medical123
@@ -42,7 +41,6 @@ services:
   redis:
     image: redis/redis-stack:7.4.0-v3
     container_name: tiangong-redis
-    restart: always
     environment:
       REDIS_ARGS: "--appendonly yes"
     volumes:
@@ -85,7 +83,6 @@ services:
   minio:
     image: minio/minio:RELEASE.2024-12-18T13-15-44Z
     container_name: tiangong-minio
-    restart: always
     environment:
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin
@@ -137,11 +134,13 @@ services:
     container_name: tiangong-attu
     image: zilliz/attu:latest
     environment:
-      MILVUS_URL: 172.25.112.1:19530
+      MILVUS_URL: milvus:19530
     ports:
       - "3000:3000"
     depends_on:
       - "milvus"
+    networks:
+      - tiangong-net
   # ----------------------------------------------------------
   # Neo4j — 图数据库
   # 存储：医学知识图谱（疾病-症状-药物-科室 关系网络）
@@ -150,7 +149,6 @@ services:
   neo4j:
     image: neo4j:5.20
     container_name: tiangong-neo4j
-    restart: always
     environment:
       NEO4J_AUTH: neo4j/medical123
       NEO4J_PLUGINS: '["apoc"]'                  # APOC 插件，支持高级图算法
@@ -169,17 +167,17 @@ services:
       timeout: 10s
       retries: 5
 
-# ----------------------------------------------------------
-# 数据卷（持久化，docker compose down 不会删除）
-# ----------------------------------------------------------
-volumes:
-  postgres_data:
-  redis_data:
-  etcd_data:
-  minio_data:
-  milvus_data:
-  neo4j_data:
-  neo4j_logs:
+## ----------------------------------------------------------
+## 数据卷（持久化，docker compose down 不会删除）
+## ----------------------------------------------------------
+#volumes:
+#  postgres_data:
+#  redis_data:
+#  etcd_data:
+#  minio_data:
+#  milvus_data:
+#  neo4j_data:
+#  neo4j_logs:
 
 # ----------------------------------------------------------
 # 网络

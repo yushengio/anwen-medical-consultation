@@ -130,6 +130,7 @@ ml_dtypes==0.5.4
 more-itertools==11.0.2
 multidict==6.7.1
 murmurhash==1.0.15
+#-e git+https://gitee.com/leifengyang/tiangong-agent.git@be822042bd1a025a4b5c6181dc6f6a1daab89a19#egg=my_agent_project
 mypy_extensions==1.1.0
 neo4j==5.28.2
 nest-asyncio==1.6.0

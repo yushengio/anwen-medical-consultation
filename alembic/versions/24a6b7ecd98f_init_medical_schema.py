@@ -1,8 +1,8 @@
 """init medical schema
 
-Revision ID: 147c08d69b76
-Revises: b3469536e763
-Create Date: 2026-04-13 21:33:34.900224
+Revision ID: 24a6b7ecd98f
+Revises: 51bbf784ed28
+Create Date: 2026-08-13 18:00:41.217279
 
 """
 from typing import Sequence, Union
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '147c08d69b76'
-down_revision: Union[str, Sequence[str], None] = 'b3469536e763'
+revision: str = '24a6b7ecd98f'
+down_revision: Union[str, Sequence[str], None] = '51bbf784ed28'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
