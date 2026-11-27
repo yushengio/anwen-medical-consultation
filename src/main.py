@@ -6,6 +6,8 @@ from loguru import logger
 from sqlalchemy import text
 from starlette.middleware.cors import CORSMiddleware
 
+from src.api.routers.chat import router as chat_router
+from src.api.routers.knowledge import router as knowledge_router
 from src.core.config import get_settings
 from src.core.exceptions import register_exception_handlers
 from src.core.logger import setup_logger
@@ -80,9 +82,9 @@ def create_app() -> FastAPI:
     # 注册异常处理器
     register_exception_handlers(app)
 
-    # 注册路由
-    # app.include_router(user_router, prefix="/api/v1")
-
+    # 注册业务路由
+    app.include_router(chat_router)
+    app.include_router(knowledge_router)
 
     return app
 

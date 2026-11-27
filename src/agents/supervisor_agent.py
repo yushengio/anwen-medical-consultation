@@ -2,8 +2,9 @@ from langchain.agents import create_agent
 from langchain.agents.middleware import SummarizationMiddleware
 from langgraph.checkpoint.redis import AsyncRedisSaver
 
+from src.agents.context import UserContext
 from src.agents.tools.store_tools import save_memory, search_memory
-from src.agents.tools.worker_tools import WORKER_TOOLS, UserContext
+from src.agents.tools.worker_tools import WORKER_TOOLS
 from src.core.config import get_settings
 from src.core.llm import get_chat_model, get_embeddings
 from src.infra.milvus_client import get_milvus_client_alias
@@ -134,17 +135,3 @@ async def get_supervisor_agent():
     if _supervisor_agent is None:
         _supervisor_agent = await create_supervisor_agent()
     return _supervisor_agent
-
-
-# FastAPI 路由中使用
-async def chat_endpoint(user_id: str, session_id: str, message: str):
-    agent = await get_supervisor_agent()  # 使用单例，不重复初始化
-
-    config = {"configurable": {"thread_id": f"{user_id}:{session_id}"}}
-
-    result = await agent.ainvoke(
-        {"messages": [{"role": "user", "content": message}]},
-        config=config,
-        context=UserContext(user_id=user_id, session_id=session_id),
-    )
-    return result["messages"][-1].content

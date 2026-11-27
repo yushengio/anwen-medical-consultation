@@ -19,8 +19,16 @@
 
 ## P0-3：配置项和模型工厂
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`5385a2b2053e33b1c82131e3a75ccdee278d466f`。
 - 验收命令：`rg -n 'settings\.(CHAT_MODEL|EMBEDDING_MODEL|BASE_URL_CHAT)' src scripts` 无输出；`ruff check src scripts test` 通过（含 `TID251`）；`pytest test/core/test_llm.py -q` 通过（6 passed）。另检查 `.env.example` 与 `Settings.model_fields` 完全对应，无缺少或多余字段。
 - 未验证：无真实模型 API 调用；该项由单元测试替身覆盖，实际 API Key 连通性本任务不要求。
 - 与文档不一致：`mineru_client.py` 仅从配置读取 `MINERU_BACKEND`，代码中没有可沿用的后端默认值；按 MinerU 常用解析入口设置为 `pipeline`，后续应与部署版本核对。
 - 审查留意：所有模型与 Embedding 的直接构造仅保留在 `src/core/llm.py`，业务代码统一走缓存工厂。
+
+## P0-4：清理重复代码和明显错误
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`python -c "from src.agents.tools.worker_tools import WORKER_TOOLS; assert len(WORKER_TOOLS) == 5"` 通过；启动 `uvicorn src.main:app` 后，`GET /health` 返回 `{"status":"ok"}`，`GET /openapi.json` 包含 `/api/v1/chat`。
+- 未验证：无环境依赖验收项。当前健康接口本身不依赖中间件，已通过真实 HTTP 请求验证。
+- 与文档不一致：P0-2 已提前处理 `inquiry_agent.py` 中重复的预约定义及导入错误；本任务继续清理残留注释旧实现并集中 `UserContext`。
+- 审查留意：`UserContext` 现位于 `src/agents/context.py`，包含可空 `patient_id`；chat 与 knowledge 路由已注册到 FastAPI 应用。

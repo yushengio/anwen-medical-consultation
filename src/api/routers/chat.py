@@ -11,9 +11,10 @@ from loguru import logger
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agents.context import UserContext
 from src.agents.inquiry.graph import build_inquiry_deps, run_inquiry
 from src.agents.inquiry.state import InquiryPhase, InquiryState
-from src.agents.supervisor_agent import UserContext, get_supervisor_agent
+from src.agents.supervisor_agent import get_supervisor_agent
 from src.agents.workers.inquiry_agent import handle_handoff
 from src.infra.database import get_db
 from src.infra.redis_cache import get_checkpointer_redis

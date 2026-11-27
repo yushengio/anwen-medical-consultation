@@ -45,22 +45,6 @@ def get_inquiry_worker_agent():
     return _inquiry_worker_agent
 
 
-# async def handle_handoff(payload: InquiryHandoffPayload) -> str:
-#     """
-#     接收问诊移交数据包，执行挂号流程。
-#     返回给用户的挂号确认消息。
-#     """
-#     agent = get_inquiry_worker_agent()
-#     prompt = INQUIRY_WORKER_PROMPT.format(
-#         handoff_payload=payload.model_dump_json(indent=2, ensure_ascii=False)
-#     )
-#     result = await agent.ainvoke(
-#         {"messages": [{"role": "user", "content": prompt}]}
-#     )
-#     return result["messages"][-1].content
-
-# ── 结构化输出 Schema ─────────────────────────────────────────────────────
-
 class AppointmentResult(BaseModel):
     """LLM 生成的模拟挂号预约结果"""
     doctor_name: str = Field(description="医生姓名及职称，如：张伟（主任医师）")
@@ -97,26 +81,6 @@ async def mock_create_appointment(payload: InquiryHandoffPayload) -> Appointment
     return await structured_llm.ainvoke(prompt)
 
 # 测试环境用，不依赖真实挂号系统
-# async def handle_handoff(payload: InquiryHandoffPayload) -> str:
-#     """
-#     接收问诊移交数据包，生成模拟挂号结果并返回确认文案。
-#     """
-#     result = await mock_create_appointment(payload)
-#     appointment_id = f"APT{uuid.uuid4().hex[:8].upper()}"
-#
-#     return (
-#         f"已为您成功预约挂号！\n\n"
-#         f"预约号：{appointment_id}\n"
-#         f"就诊科室：{result.department}\n"
-#         f"就诊医生：{result.doctor_name}\n"
-#         f"就诊时间：{result.date} {result.time_slot}\n"
-#         f"就诊序号：第 {result.queue_number} 号\n"
-#         f"挂号费：{result.fee} 元\n\n"
-#         f"请提前 15 分钟到诊室门口等候，祝您早日康复。"
-#     )
-
-# ── 结构化输出 Schema ─────────────────────────────────────────────────────
-
 async def handle_handoff(payload: InquiryHandoffPayload) -> str:
     """
     接收问诊移交数据包，生成模拟挂号结果并返回确认文案。
