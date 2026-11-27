@@ -8,6 +8,7 @@
 """
 
 import asyncio
+import json
 
 from neo4j import AsyncGraphDatabase
 from pymilvus import Collection, CollectionSchema, DataType, FieldSchema, connections, utility
@@ -95,22 +96,34 @@ async def build_symptom_index():
             print("[WARN] Neo4j 中没有 Symptom 节点，请先导入医疗数据。")
             return
 
-        # 3. 批量向量化（每批 100 个，避免单次请求过大）
-        embedding_model = get_embedding_model()
-        batch_size = 100
-        all_data = []
-        for i in range(0, len(symptom_names), batch_size):
-            batch = symptom_names[i: i + batch_size]
-            embeddings = await embedding_model.aembed_documents(batch)
-            for name, emb in zip(batch, embeddings):
-                all_data.append({"id": name, "name": name, "embedding": emb})
-            print(f"[INFO] 已向量化 {min(i + batch_size, len(symptom_names))}/{len(symptom_names)}")
+        # 3. 已有主键不再调用 Embedding API。
+        # DashScope Text Embedding 单次最多接收 20 条输入。
+        batch_size = 20
+        existing_names: set[str] = set()
+        for i in range(0, len(symptom_names), 500):
+            batch = symptom_names[i:i + 500]
+            expr = "id in [" + ",".join(json.dumps(name, ensure_ascii=False) for name in batch) + "]"
+            existing_names.update(item["id"] for item in col.query(expr=expr, output_fields=["id"]))
+        missing_names = [name for name in symptom_names if name not in existing_names]
+        print(f"[INFO] 已存在 {len(existing_names)} 个症状，待新增 {len(missing_names)} 个。")
 
-        # 4. 写入 Milvus（upsert 语义：先删同名旧记录，再插入）
-        # pymilvus 的 Collection.upsert 在 v2.x 中等价于 delete + insert
-        col.upsert(all_data)
-        col.flush()
-        print(f"[INFO] 症状索引构建完成，共写入 {len(all_data)} 条记录。")
+        all_data = []
+        if missing_names:
+            embedding_model = get_embedding_model()
+            for i in range(0, len(missing_names), batch_size):
+                batch = missing_names[i: i + batch_size]
+                embeddings = await embedding_model.aembed_documents(batch)
+                all_data.extend(
+                    {"id": name, "name": name, "embedding": emb}
+                    for name, emb in zip(batch, embeddings)
+                )
+                print(f"[INFO] 已向量化 {min(i + batch_size, len(missing_names))}/{len(missing_names)}")
+
+        if all_data:
+            col.insert(all_data)
+            col.flush()
+        print("实体类型 | 数量")
+        print(f"Symptom | {col.num_entities}")
     finally:
         if neo4j_driver is not None:
             await neo4j_driver.close()

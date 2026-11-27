@@ -67,8 +67,16 @@
 
 ## P1-3：数据下载
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`fb3501e39fd77d892c13516ba9b986699a7678d4`。
 - 验收命令：删除 `data/raw/medical.json` 后运行 `python scripts/download_data.py`，下载并校验 8,808 条 JSONL 记录成功；再次运行脚本显示有效数据已存在并跳过；独立计数断言通过。
 - 未验证：无环境依赖验收项。
 - 与文档不一致：使用 `conda run` 包装脚本时，conda 的 GBK 输出包装对脚本中文输出发生 Unicode 编码错误；改为直接调用 `tiangong` 环境 Python，并设定 UTF-8 stdout 后按要求重新删除、下载、二次跳过验证。
 - 审查留意：下载先写入同目录临时文件，完整 JSONL 校验至少 8,000 条后通过原子替换更新目标文件。
+
+## P1-4：导入脚本整改
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：PostgreSQL 导入脚本连续运行两次，六类数据总数保持 `departments=54, symptoms=5998, drugs=3828, diseases=8807, disease_symptoms=54707, disease_drugs=74119`；`pytest -m integration test/test_init_postgres.py -q` 通过（1 passed）；Neo4j 导入脚本连续运行两次，七类节点及八类关系的数量相同；症状索引连续运行两次，索引为 5,998 条，第二次新增 0 条且未调用 Embedding；Ruff 通过。
+- 未验证：无环境依赖验收项；本轮运行时 Docker 和 DashScope Key 均可用。
+- 与文档不一致：首次症状向量化发现 DashScope 单次最多接受 20 条，原脚本 100 条请求被拒（400）；已缩小为 20 条并完成全部 5,998 条导入。该失败命令及修复后的重复运行结果均如实记录。
+- 审查留意：Neo4j 默认不清库，只有 `--reset` 显式请求后打印待删除节点数并清理；实体/关系统计基于数据库实时计数。

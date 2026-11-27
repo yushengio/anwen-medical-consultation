@@ -11,17 +11,14 @@
 # 用法: cd tiangong-agent && python scripts/init_neo4j.py
 # ============================================================
 
+import argparse
 import json
-import logging
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from loguru import logger
 
 from src.core.config import get_settings
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-logger = logging.getLogger(__name__)
 
 MEDICAL_JSON_PATH = Path(__file__).resolve().parent.parent / "data" / "raw" / "medical.json"
 
@@ -42,7 +39,7 @@ def load_medical_data(filepath: Path) -> list[dict]:
     logger.info(f"加载了 {len(data)} 条疾病记录")
     return data
 
-def init_graph():
+def init_graph(reset: bool = False):
     from neo4j import GraphDatabase
     from tqdm import tqdm
 
@@ -58,16 +55,19 @@ def init_graph():
         session.run("RETURN 1")
     logger.info("Neo4j 连接成功")
 
-    # --- 2. 清空旧数据（开发环境用，生产环境慎用）---
-    logger.info("清空旧图谱数据...")
-    with driver.session() as session:
-        while True:
-            result = session.run(
-                "MATCH (n) WITH n LIMIT 5000 DETACH DELETE n RETURN count(*) AS deleted"
-            )
-            if result.single()["deleted"] == 0:
-                break
-    logger.info("旧数据已清空")
+    # --- 2. 默认保留现有图谱；仅显式 reset 时清空 ---
+    if reset:
+        with driver.session() as session:
+            node_count = session.run("MATCH (n) RETURN count(n) AS count").single()["count"]
+        logger.warning(f"即将删除 Neo4j 中的 {node_count} 个节点")
+        with driver.session() as session:
+            while True:
+                result = session.run(
+                    "MATCH (n) WITH n LIMIT 5000 DETACH DELETE n RETURN count(*) AS deleted"
+                )
+                if result.single()["deleted"] == 0:
+                    break
+        logger.info("旧数据已清空")
 
     # --- 3. 创建唯一性约束（自动建索引）---
     logger.info("创建约束和索引...")
@@ -275,15 +275,17 @@ def init_graph():
                 )
 
     # --- 10. 输出统计 ---
-    total_nodes = sum(len(v) for v in entities.values())
-    total_rels  = sum(len(v) for v in relation_pairs.values())
-
     logger.info("")
-    logger.info("=" * 45)
     logger.info("Neo4j 知识图谱构建完成")
-    logger.info("=" * 45)
-    logger.info(f"  节点总数: {total_nodes}")
-    logger.info(f"  关系总数: {total_rels}")
+    logger.info("实体类型 | 数量")
+    with driver.session() as session:
+        for label in entities:
+            count = session.run(f"MATCH (n:{label}) RETURN count(n) AS count").single()["count"]
+            logger.info(f"{label} | {count}")
+        logger.info("关系类型 | 数量")
+        for _, rel_type, _ in rel_config:
+            count = session.run(f"MATCH ()-[r:{rel_type}]->() RETURN count(r) AS count").single()["count"]
+            logger.info(f"{rel_type} | {count}")
     logger.info("")
     logger.info("验证方式（Neo4j Browser: http://localhost:7474）:")
     logger.info("  MATCH (n) RETURN labels(n)[0] AS label, count(*) AS count ORDER BY count DESC")
@@ -293,4 +295,6 @@ def init_graph():
     driver.close()
 
 if __name__ == "__main__":
-    init_graph()
+    parser = argparse.ArgumentParser(description="初始化医学知识图谱")
+    parser.add_argument("--reset", action="store_true", help="清空现有 Neo4j 节点后重建")
+    init_graph(reset=parser.parse_args().reset)

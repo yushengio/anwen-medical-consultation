@@ -6,17 +6,12 @@
 # ============================================================
 
 import json
-import logging
 import sys
 from pathlib import Path
 
-# 把 tiangong-agent/ 加入 Python 路径，让 src.* 可以导入
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from loguru import logger
 
 from src.core.config import get_settings
-
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-logger = logging.getLogger(__name__)
 
 # medical.json 路径：项目根目录 data/raw/medical.json
 MEDICAL_JSON_PATH = Path(__file__).resolve().parent.parent / "data" / "raw" / "medical.json"
@@ -250,6 +245,10 @@ def import_data():
     logger.info(f"  疾病:         {disease_count:>6} 条")
     logger.info(f"  疾病-症状关联: {ds_count:>6} 条")
     logger.info(f"  疾病-药品关联: {dd_count:>6} 条")
+    logger.info("实体类型 | 当前数量")
+    for table in ("departments", "symptoms", "drugs", "diseases", "disease_symptoms", "disease_drugs"):
+        cur.execute(f"SELECT count(*) FROM {table}")
+        logger.info(f"{table} | {cur.fetchone()[0]}")
 
     cur.close()
     conn.close()
