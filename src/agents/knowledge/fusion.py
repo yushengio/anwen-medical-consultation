@@ -1,21 +1,22 @@
 # src/agents/knowledge/fusion.py
 
 from __future__ import annotations
+
 import asyncio
-from loguru import logger
-from langchain_core.messages import SystemMessage
-from langchain_core.language_models import BaseChatModel
+import json
+
 from langchain_core.embeddings import Embeddings
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import SystemMessage
+from loguru import logger
 from neo4j import AsyncDriver
 from pymilvus import MilvusClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agents.knowledge.prompts import FUSION_PROMPT
-from src.agents.knowledge.doc_rag import search_docs_raw, format_doc_context
+from src.agents.knowledge.doc_rag import format_doc_context, search_docs_raw
 from src.agents.knowledge.graph_rag import search_graph_raw
 from src.agents.knowledge.hallucination_check import check_hallucination
-
-import json
+from src.agents.knowledge.prompts import FUSION_PROMPT
 
 
 async def multi_channel_search(
@@ -75,9 +76,11 @@ async def multi_channel_search(
         evidence_parts.append(graph_str[:1000])
 
     sql_answer = results.get("nl2sql")
-    if sql_answer and isinstance(sql_answer, str):
-        source_parts.append(f"### 运营数据查询结果\n{sql_answer}")
-        evidence_parts.append(sql_answer[:1000])
+    if sql_answer:
+        sql_data, _ = sql_answer
+        sql_text = sql_data if isinstance(sql_data, str) else json.dumps(sql_data, ensure_ascii=False, indent=2)
+        source_parts.append(f"### 运营数据查询结果\n{sql_text}")
+        evidence_parts.append(sql_text[:1000])
 
     if not source_parts:
         return "所有检索通道均未找到与您问题相关的信息。"

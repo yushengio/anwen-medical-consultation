@@ -6,8 +6,8 @@
 # ============================================================
 
 import json
-import sys
 import logging
+import sys
 from pathlib import Path
 
 # 把 tiangong-agent/ 加入 Python 路径，让 src.* 可以导入

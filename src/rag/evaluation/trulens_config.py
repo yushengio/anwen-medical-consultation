@@ -1,5 +1,6 @@
 from trulens.core import TruSession
 from trulens.providers.litellm import LiteLLM
+
 from src.core.config import get_settings
 
 settings = get_settings()

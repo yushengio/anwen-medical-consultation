@@ -1,6 +1,8 @@
 from datetime import datetime
+
 from sqlalchemy import BigInteger, DateTime, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
 
 # 希望创建的每个表，都有几个默认字段；
 # 1. id： 数据库自增。 BigInt

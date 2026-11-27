@@ -1,27 +1,19 @@
 # src/agents/worker_tools.py
 
-from langchain_core.tools import tool
-from src.agents.workers.report_agent import get_report_agent
-from src.agents.workers.drug_agent import get_drug_agent
-from src.agents.workers.knowledge_agent import get_knowledge_agent
-from src.agents.workers.operation_agent import get_operation_agent
-
-
 from dataclasses import dataclass
 
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 
-from src.agents.workers.report_agent import get_report_agent
+from src.agents.inquiry.graph import build_inquiry_deps, run_inquiry
+from src.agents.inquiry.state import InquiryPhase
 from src.agents.workers.drug_agent import get_drug_agent
+from src.agents.workers.inquiry_agent import handle_handoff
 from src.agents.workers.knowledge_agent import get_knowledge_agent
 from src.agents.workers.operation_agent import get_operation_agent
-
-from src.agents.inquiry.graph import run_inquiry, InquiryDeps, build_inquiry_deps
-from src.agents.inquiry.state import InquiryPhase
-from src.agents.workers.inquiry_agent import handle_handoff
-from src.infra.redis_cache import get_checkpointer_redis
+from src.agents.workers.report_agent import get_report_agent
 from src.core.config import get_settings
+from src.infra.redis_cache import get_checkpointer_redis
 
 settings = get_settings()
 

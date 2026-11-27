@@ -1,5 +1,6 @@
 import bcrypt
 
+
 # 对密码进行哈希加密
 def hash_password(plain_password: str) -> str:
     """明文密码 → bcrypt 哈希"""

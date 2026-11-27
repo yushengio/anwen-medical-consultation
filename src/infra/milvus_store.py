@@ -1,17 +1,21 @@
-import json
 import asyncio
+import json
 import time
 from typing import Any, Iterable
-from langgraph.store.base import (
-    BaseStore, Item, SearchItem,
-    GetOp, PutOp, SearchOp, ListNamespacesOp,
-    Op, Result,
-)
-from pymilvus import (
-    connections, Collection, CollectionSchema,
-    FieldSchema, DataType, utility
-)
+
 from langchain_core.embeddings import Embeddings
+from langgraph.store.base import (
+    BaseStore,
+    GetOp,
+    Item,
+    ListNamespacesOp,
+    Op,
+    PutOp,
+    Result,
+    SearchItem,
+    SearchOp,
+)
+from pymilvus import Collection, CollectionSchema, DataType, FieldSchema, utility
 
 # 集合名
 COLLECTION_NAME = "agent_long_term_memory"

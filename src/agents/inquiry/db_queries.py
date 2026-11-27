@@ -1,11 +1,13 @@
 # src/agents/inquiry/db_queries.py
 
 from __future__ import annotations
+
 from loguru import logger
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
-from src.modules.medical.model import Patient, Consultation
+
 from src.agents.inquiry.state import PatientContext
+from src.modules.medical.model import Consultation, Patient
 
 
 async def load_patient_context(

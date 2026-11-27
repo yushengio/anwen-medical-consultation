@@ -1,14 +1,18 @@
 # src/agents/knowledge/graph_rag.py
 
 from __future__ import annotations
+
 import json
-from loguru import logger
-from langchain_core.messages import SystemMessage
+
 from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import SystemMessage
+from loguru import logger
 from neo4j import AsyncDriver
 
 from src.agents.knowledge.prompts import (
-    ENTITY_EXTRACT_PROMPT, NL2CYPHER_PROMPT, GRAPH_QA_PROMPT,
+    ENTITY_EXTRACT_PROMPT,
+    GRAPH_QA_PROMPT,
+    NL2CYPHER_PROMPT,
 )
 
 MAX_CYPHER_RETRIES = 2

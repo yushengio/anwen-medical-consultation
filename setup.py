@@ -23,12 +23,11 @@ setup(
     long_description_content_type="text/markdown",
     license="Apache License 2.0",
     python_requires=">=3.11",
-    package_dir={"": "src"},
-    packages=find_packages(where="src", exclude=("test", "tests", "scripts")),
+    packages=find_packages(include=["src", "src.*"]),
     include_package_data=True,
     install_requires=_read_requirements(),
     extras_require={
-        "dev": ["pytest", "pytest-asyncio", "httpx"],
+        "dev": ["pytest", "pytest-asyncio", "httpx", "ruff", "fakeredis"],
     },
     zip_safe=False,
 )

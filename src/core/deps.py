@@ -1,11 +1,11 @@
 from fastapi import Depends
 from fastapi.params import Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.infra.database import get_db
-from src.core.exceptions import BizException
-from src.utils.jwt_utils import verify_jwt, oauth2_scheme
-from src.modules.user.model import User
 
+from src.core.exceptions import BizException
+from src.infra.database import get_db
+from src.modules.user.model import User
+from src.utils.jwt_utils import oauth2_scheme, verify_jwt
 
 # oauth2_scheme  是  fastapi 自带的功能，从 Authorization 头中提取 bearer 开头的 token
 # 以后前端发送请求；

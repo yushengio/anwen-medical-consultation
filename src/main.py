@@ -1,30 +1,29 @@
-from fastapi import Depends, FastAPI
-from starlette.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+# 使用上下文管理器感知项目的生命周期
+from contextlib import asynccontextmanager
 
-from src.infra.minio_client import ensure_bucket_exists, get_minio_client
+from fastapi import Depends, FastAPI
+from loguru import logger
+from sqlalchemy import text
+from starlette.middleware.cors import CORSMiddleware
+
+from src.core.config import get_settings
+from src.core.exceptions import register_exception_handlers
+from src.core.logger import setup_logger
+from src.infra.database import engine
 from src.infra.milvus_client import (
     check_milvus_health,
     close_milvus_client,
     get_milvus_dependency,
 )
+from src.infra.minio_client import ensure_bucket_exists, get_minio_client
 from src.infra.neo4j_client import (
     check_neo4j_health,
     close_neo4j_driver,
     get_neo4j_driver,
 )
-from src.core.config import get_settings
-from src.middlewares.logging import LoggingMiddleware
-from src.core.exceptions import register_exception_handlers
-from src.core.logger import setup_logger
-from src.infra.database import engine
 from src.infra.redis_cache import get_redis_client
-from loguru import logger
+from src.middlewares.logging import LoggingMiddleware
 
-
-
-# 使用上下文管理器感知项目的生命周期
-from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

@@ -15,22 +15,21 @@
     pip install datasets
 """
 
-import asyncio
 import argparse
+import asyncio
 import hashlib
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from langchain_community.embeddings import DashScopeEmbeddings
 from pymilvus import MilvusClient
-from loguru import logger
 
-from src.core.config import get_settings
-from src.infra.milvus_client import get_milvus_client_alias
 from src.agents.knowledge.doc_ingestion import ensure_knowledge_collection
 from src.agents.knowledge.doc_rag import COLLECTION_NAME
+from src.core.config import get_settings
+from src.infra.milvus_client import get_milvus_client_alias
 
 settings = get_settings()
 BATCH_SIZE = 50
@@ -186,8 +185,9 @@ async def download_medqa():
     下载 MedQA 中文执业医师考试题，保存到 data/eval/ 目录。
     用于评测知识 Agent 的准确率，不导入 Milvus。
     """
-    from datasets import load_dataset
     import json
+
+    from datasets import load_dataset
 
     print("[INFO] 下载 MedQA 数据集...")
     ds = load_dataset("bigbio/med_qa", "med_qa_zh_4options_bigbio_qa")

@@ -1,5 +1,6 @@
-from sqlalchemy import String, SmallInteger, Boolean, Index
+from sqlalchemy import Boolean, Index, SmallInteger, String
 from sqlalchemy.orm import Mapped, mapped_column
+
 from src.core.base_model import BaseModel
 
 

@@ -1,9 +1,10 @@
 # src/agents/knowledge/conversation.py
 
 from __future__ import annotations
-import json
-from loguru import logger
 
+import json
+
+from loguru import logger
 
 CONTEXT_TTL = 1800
 MAX_HISTORY = 10

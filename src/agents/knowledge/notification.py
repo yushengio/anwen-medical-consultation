@@ -1,10 +1,12 @@
 # src/agents/knowledge/notification.py
 
 from __future__ import annotations
+
 from datetime import datetime
+
 from loguru import logger
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def notify_doc_update(

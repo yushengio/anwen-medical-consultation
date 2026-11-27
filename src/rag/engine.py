@@ -1,15 +1,16 @@
 from dataclasses import dataclass
-from pymilvus import MilvusClient
+
 from langchain_community.embeddings import DashScopeEmbeddings
 from langchain_openai import ChatOpenAI
+from pymilvus import MilvusClient
 
 from src.rag.config import RAGConfig
-from src.rag.retrieval.vector_search import vector_search
+from src.rag.generation.generator import generate_answer
 from src.rag.retrieval.hybrid_search import hybrid_search
-from src.rag.retrieval.reranker import rerank
 from src.rag.retrieval.hyde import generate_hypothetical_doc
 from src.rag.retrieval.query_transform import rewrite_query
-from src.rag.generation.generator import generate_answer
+from src.rag.retrieval.reranker import rerank
+from src.rag.retrieval.vector_search import vector_search
 
 
 @dataclass

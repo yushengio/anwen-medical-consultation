@@ -1,4 +1,5 @@
 from langchain_core.tools import tool
+
 from src.rag.engine import RAGEngine
 
 KNOWLEDGE_BASES = {

@@ -1,6 +1,7 @@
 # src/agents/knowledge/reranker.py
 
 from __future__ import annotations
+
 from loguru import logger
 
 from src.core.config import get_settings

@@ -1,5 +1,5 @@
 # 在 Python 交互环境或测试脚本中运行
-from agents.workers import get_inquiry_agent
+from src.agents.workers import get_inquiry_agent
 
 
 async def test_inquiry():

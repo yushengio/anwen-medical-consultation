@@ -7,16 +7,17 @@
 """
 
 import asyncio
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from langchain_community.embeddings import DashScopeEmbeddings
 from pymilvus import MilvusClient
+
 from src.core.config import get_settings
-from src.infra.milvus_client import get_milvus_client_alias
 from src.infra.database import AsyncSessionLocal
+from src.infra.milvus_client import get_milvus_client_alias
 
 settings = get_settings()
 

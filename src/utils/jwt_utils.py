@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+
 import jwt
 
 SECRET_KEY = "12af38e3ab85909849bfe0b89f89075d7677438a0f14c0304a46249ae513558d"
@@ -6,6 +7,7 @@ ALGORITHM = "HS256"
 
 # 配置OAuth2 Bearer 模式
 from fastapi.security import OAuth2PasswordBearer
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 

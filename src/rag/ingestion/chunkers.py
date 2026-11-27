@@ -1,7 +1,9 @@
 from dataclasses import dataclass
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_experimental.text_splitter import SemanticChunker
+
 from langchain_community.embeddings import DashScopeEmbeddings
+from langchain_experimental.text_splitter import SemanticChunker
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
 from src.rag.config import ChunkingConfig
 
 

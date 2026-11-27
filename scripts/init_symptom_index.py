@@ -8,8 +8,9 @@
 """
 
 import asyncio
-import sys
 import os
+import sys
+
 from dotenv import load_dotenv
 from langchain_community.embeddings import DashScopeEmbeddings
 
@@ -18,15 +19,10 @@ load_dotenv()
 # 把项目根目录加入 Python 路径，确保能 import src 下的模块
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from pymilvus import (
-    connections, Collection, CollectionSchema,
-    FieldSchema, DataType, utility, MilvusClient
-)
 from neo4j import AsyncGraphDatabase
+from pymilvus import Collection, CollectionSchema, DataType, FieldSchema, connections, utility
+
 from src.core.config import get_settings
-
-
-
 
 settings = get_settings()
 

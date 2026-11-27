@@ -1,8 +1,10 @@
 # src/agents/inquiry/neo4j_queries.py
 
 from __future__ import annotations
+
 from loguru import logger
 from neo4j import AsyncDriver
+
 from src.agents.inquiry.state import CandidateDisease
 
 

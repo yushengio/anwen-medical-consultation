@@ -1,11 +1,11 @@
-from dataclasses import Field
+import uuid
 
 from langchain.agents import create_agent
 from langchain_deepseek import ChatDeepSeek
+from pydantic import BaseModel, Field
 
-from core.base_model import BaseModel
-from src.core.config import get_settings
 from src.agents.inquiry.state import InquiryHandoffPayload
+from src.core.config import get_settings
 
 settings = get_settings()
 
@@ -125,46 +125,6 @@ async def mock_create_appointment(payload: InquiryHandoffPayload) -> Appointment
 
 # ── 结构化输出 Schema ─────────────────────────────────────────────────────
 
-class AppointmentResult(BaseModel):
-    """LLM 生成的模拟挂号预约结果"""
-    doctor_name: str = Field(description="医生姓名及职称，如：张伟（主任医师）")
-    department: str = Field(description="就诊科室")
-    date: str = Field(description="就诊日期，格式 YYYY-MM-DD，取明天或后天")
-    time_slot: str = Field(description="就诊时段，如：08:00-12:00 或 14:00-17:30")
-    fee: float = Field(description="挂号费（元），主任医师 50 元，其他 30 元")
-    queue_number: int = Field(description="就诊序号，1~30 之间的整数")
-
-
-# ── 核心函数 ──────────────────────────────────────────────────────────────
-
-async def mock_create_appointment(payload: InquiryHandoffPayload) -> AppointmentResult:
-    """
-    用 LLM 结构化输出生成一条模拟预约数据。
-    输入问诊结论，输出符合场景的预约信息，无需维护任何模拟数据库。
-    """
-    llm = ChatDeepSeek(
-        model=settings.CHAT_MODEL,
-        api_key=settings.DEEPSEEK_API_KEY,
-        temperature=0.7,  # 适当随机，让每次生成的医生/时间略有不同
-    )
-    structured_llm = llm.with_structured_output(AppointmentResult)
-
-    prompt = f"""根据以下问诊结论，生成一条合理的挂号预约信息。
-
-问诊结论：
-- 主诊断：{payload.primary_disease}
-- 建议科室：{payload.department}
-- 确认症状：{', '.join(payload.confirmed_symptoms[:5])}
-
-要求：
-- 医生姓名用中文常见姓名，附上职称
-- 日期取明天或后天（今天是 {__import__('datetime').date.today()}）
-- 时段选上午或下午
-- 挂号费主任医师 50 元，其他 30 元"""
-
-    return await structured_llm.ainvoke(prompt)
-
-# 测试环境用，不依赖真实挂号系统
 async def handle_handoff(payload: InquiryHandoffPayload) -> str:
     """
     接收问诊移交数据包，生成模拟挂号结果并返回确认文案。

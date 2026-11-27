@@ -6,22 +6,22 @@
   python scripts/run_rag_experiments.py --only v2_hyde
   python scripts/run_rag_experiments.py --dashboard  # 仅启动 Dashboard
 """
+import argparse
 import asyncio
 import json
-import argparse
-import sys
 import os
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from trulens.apps.app import TruApp
 
-from src.rag.evaluation.trulens_config import get_trulens_session, get_llm_provider, launch_dashboard
+from src.core.config import get_settings
+from src.rag.config import ChunkingConfig, RAGConfig, RetrievalConfig
+from src.rag.engine import RAGDeps, RAGEngine
 from src.rag.evaluation.feedbacks import build_rag_triad_metrics
 from src.rag.evaluation.tracked_rag import TrackedRAG
-from src.rag.engine import RAGEngine, RAGDeps
-from src.rag.config import RAGConfig, ChunkingConfig, RetrievalConfig
-from src.core.config import get_settings
+from src.rag.evaluation.trulens_config import get_llm_provider, get_trulens_session, launch_dashboard
 
 settings = get_settings()
 
@@ -54,9 +54,9 @@ EXPERIMENTS = {
 
 
 def _build_deps(config: RAGConfig) -> RAGDeps:
-    from pymilvus import MilvusClient
     from langchain_community.embeddings import DashScopeEmbeddings
     from langchain_openai import ChatOpenAI
+    from pymilvus import MilvusClient
 
     return RAGDeps(
         milvus=MilvusClient(uri=f"http://{settings.MILVUS_HOST}:{settings.MILVUS_PORT}"),
@@ -97,7 +97,7 @@ async def run_single_experiment(version: str, config: RAGConfig, dataset: list[d
     # 仅测试 10条数据
     for i, item in enumerate(dataset[:10]):
         print(f"  [{i+1}/{len(dataset)}] {item['question'][:40]}...")
-        with tru_app as recording:
+        with tru_app:
             await tracked.query(item["question"])
 
     # 1. 先把所有 trace 数据写入数据库

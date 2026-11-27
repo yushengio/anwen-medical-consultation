@@ -1,11 +1,14 @@
 # src/agents/knowledge/doc_ingestion.py
 
 from __future__ import annotations
+
 import hashlib
-from loguru import logger
+
 from langchain_core.embeddings import Embeddings
+from loguru import logger
 from pymilvus import (
-    MilvusClient, DataType,
+    DataType,
+    MilvusClient,
 )
 
 from src.agents.knowledge.doc_rag import COLLECTION_NAME
@@ -179,9 +182,10 @@ async def ingest_drug_instructions(
     db_session,
 ) -> int:
     """从 PostgreSQL drug_details 表导入药品说明书到 Milvus。"""
-    from sqlalchemy import select
-    from src.modules.medical.model import Drug, DrugDetail
     from llama_index.core.node_parser import SentenceSplitter
+    from sqlalchemy import select
+
+    from src.modules.medical.model import Drug, DrugDetail
 
     ensure_knowledge_collection(milvus_client)
 

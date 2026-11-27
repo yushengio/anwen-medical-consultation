@@ -7,14 +7,16 @@ TrackedKnowledge — TruLens 追踪包装类
 不修改任何现有检索函数，只做适配和转发。
 """
 from __future__ import annotations
+
 import json
-from trulens.core.otel.instrument import instrument, SpanAttributes
-from langchain_core.messages import SystemMessage
-from langchain_core.language_models import BaseChatModel
+
 from langchain_core.embeddings import Embeddings
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import SystemMessage
 from neo4j import AsyncDriver
 from pymilvus import MilvusClient
 from sqlalchemy.ext.asyncio import AsyncSession
+from trulens.core.otel.instrument import SpanAttributes, instrument
 
 SpanType = SpanAttributes.SpanType
 
@@ -56,7 +58,7 @@ class TrackedKnowledge:
         返回 list[str]，每个元素是一个检索片段的文本。
         """
         if self.channel == "doc_rag":
-            from src.agents.knowledge.doc_rag import search_docs_raw, format_doc_context
+            from src.agents.knowledge.doc_rag import search_docs_raw
             hits = await search_docs_raw(
                 question=query,
                 embedding_model=self.embedding_model,
@@ -81,9 +83,10 @@ class TrackedKnowledge:
             return [json.dumps(d, ensure_ascii=False) for d in data[:10]]
 
         elif self.channel == "fusion":
+            import asyncio
+
             from src.agents.knowledge.doc_rag import search_docs_raw
             from src.agents.knowledge.graph_rag import search_graph_raw
-            import asyncio
 
             doc_task = search_docs_raw(
                 question=query,
@@ -105,9 +108,10 @@ class TrackedKnowledge:
             return contexts
 
         elif self.channel == "prescription_review":
+            import asyncio
+
             from src.agents.knowledge.doc_rag import search_docs_raw
             from src.agents.knowledge.graph_rag import search_graph_raw
-            import asyncio
 
             doc_task = search_docs_raw(
                 question=query,

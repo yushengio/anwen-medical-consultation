@@ -1,33 +1,29 @@
 
 from __future__ import annotations
-import json
-from typing import Any
 
-from loguru import logger
+import json
+
+from langchain_community.embeddings import DashScopeEmbeddings
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_deepseek import ChatDeepSeek
-from langchain_community.embeddings import DashScopeEmbeddings
-from langchain_openai import ChatOpenAI
-from langgraph.graph import StateGraph, END
+from langgraph.graph import END, StateGraph
+from loguru import logger
 from pymilvus import MilvusClient
 
+from src.agents.inquiry.confidence import apply_context_weights, check_convergence
+from src.agents.inquiry.neo4j_queries import enrich_candidate_details, get_pending_symptoms, query_candidate_diseases
+from src.agents.inquiry.prompts import (
+    ASK_SYMPTOMS_PROMPT,
+    CLARIFY_PROMPT,
+    CONCLUSION_PROMPT,
+    EMERGENCY_CHECK_PROMPT,
+    PARSE_ANSWER_PROMPT,
+)
+from src.agents.inquiry.state import InquiryHandoffPayload, InquiryPhase, InquiryState, PatientContext
+from src.agents.inquiry.symptom_normalizer import humanize_symptoms, normalize_symptoms
+from src.core.config import get_settings
 from src.infra.milvus_client import get_milvus_client_alias
 from src.infra.neo4j_client import get_neo4j_driver
-from src.core.config import get_settings
-from src.agents.inquiry.state import (
-    InquiryState, InquiryPhase, InquiryHandoffPayload, PatientContext
-)
-from src.agents.inquiry.symptom_normalizer import (
-    normalize_symptoms, humanize_symptoms
-)
-from src.agents.inquiry.neo4j_queries import (
-    query_candidate_diseases, enrich_candidate_details, get_pending_symptoms
-)
-from src.agents.inquiry.confidence import apply_context_weights, check_convergence
-from src.agents.inquiry.prompts import (
-    CLARIFY_PROMPT, ASK_SYMPTOMS_PROMPT, PARSE_ANSWER_PROMPT,
-    CONCLUSION_PROMPT, EMERGENCY_CHECK_PROMPT
-)
 
 settings = get_settings()
 

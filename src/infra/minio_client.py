@@ -1,10 +1,9 @@
 import io
 
-from minio import  Minio
+from loguru import logger
+from minio import Minio
 
 from src.core.config import get_settings
-from loguru import logger
-
 
 # 获取配置
 settings = get_settings()

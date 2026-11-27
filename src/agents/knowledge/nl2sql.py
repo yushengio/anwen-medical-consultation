@@ -1,14 +1,16 @@
 # src/agents/knowledge/nl2sql.py
 
 from __future__ import annotations
+
 import asyncio
-import re
 import json
-from loguru import logger
-from langchain_core.messages import SystemMessage
+import re
+
 from langchain_core.language_models import BaseChatModel
-from sqlalchemy.ext.asyncio import AsyncSession
+from langchain_core.messages import SystemMessage
+from loguru import logger
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.knowledge.prompts import NL2SQL_PROMPT, SQL_QA_PROMPT
 
@@ -50,7 +52,7 @@ async def search_sql_raw(
     question: str,
     llm: BaseChatModel,
     db: AsyncSession,
-)-> list[dict]:
+)-> tuple[list[dict] | str, str]:
     """NL2SQL：LLM 生成 SQL → 安全校验 → 执行（带重试）→ LLM 整合。"""
     error_hint = ""
     for attempt in range(MAX_SQL_RETRIES + 1):
@@ -60,7 +62,7 @@ async def search_sql_raw(
         valid, validated = _validate_sql(raw_sql)
         if not valid:
             logger.warning(f"SQL 安全校验失败: {validated}")
-            return f"查询被安全策略拦截：{validated}。请换一种方式提问。"
+            return f"查询被安全策略拦截：{validated}。请换一种方式提问。", validated
 
         try:
             query_result = await asyncio.wait_for(
@@ -72,26 +74,28 @@ async def search_sql_raw(
             break
         except asyncio.TimeoutError:
             logger.warning(f"SQL 执行超时 ({SQL_TIMEOUT_SECONDS}s): {validated}")
-            return f"查询执行超时（{SQL_TIMEOUT_SECONDS}秒），请简化查询条件后重试。"
+            return f"查询执行超时（{SQL_TIMEOUT_SECONDS}秒），请简化查询条件后重试。", validated
         except Exception as e:
             error_hint = str(e)
             logger.warning(f"SQL 执行失败 (attempt {attempt + 1}): {e}")
             if attempt == MAX_SQL_RETRIES:
-                return "数据查询执行失败，请尝试换一种方式提问。"
+                return "数据查询执行失败，请尝试换一种方式提问。", raw_sql
     else:
-        return "数据查询执行失败，请尝试换一种方式提问。"
+        return "数据查询执行失败，请尝试换一种方式提问。", raw_sql
 
     if not data:
-        return "未查询到相关数据。"
+        return [], validated
 
-    return data
+    return data, validated
 
 async def search_sql(
     question: str,
     llm: BaseChatModel,
     db: AsyncSession,
 ) -> str:
-    data = await search_sql_raw(question, llm, db)
+    data, validated = await search_sql_raw(question, llm, db)
+    if isinstance(data, str):
+        return data
     result_str = json.dumps(data, ensure_ascii=False, indent=2, default=str)
     # 增强生成回答
     prompt = SQL_QA_PROMPT.format(question=question, sql=validated, result=result_str)

@@ -1,9 +1,11 @@
 # src/agents/knowledge/mineru_client.py
 
 from __future__ import annotations
+
 import asyncio
-import httpx
 from pathlib import Path
+
+import httpx
 from loguru import logger
 
 from src.core.config import get_settings
@@ -50,7 +52,7 @@ async def parse_document(
         task_id = task_data.get("task_id")
 
         if not task_id:
-            logger.warning(f"MinerU 未返回 task_id，尝试同步解析")
+            logger.warning("MinerU 未返回 task_id，尝试同步解析")
             return await _parse_sync(file_path, file_name, backend)
 
         # 轮询等待完成

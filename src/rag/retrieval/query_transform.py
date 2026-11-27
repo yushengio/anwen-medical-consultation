@@ -1,4 +1,5 @@
 import json
+
 from langchain_openai import ChatOpenAI
 
 REWRITE_PROMPT = """你是医学信息检索专家。将用户的口语化问题改写为适合检索的标准医学查询。

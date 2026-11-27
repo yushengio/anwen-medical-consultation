@@ -2,7 +2,8 @@
 用 @instrument 装饰器标记 RAG 关键步骤，
 TruLens 基于 OpenTelemetry 自动追踪每步的输入/输出/延迟。
 """
-from trulens.core.otel.instrument import instrument, SpanAttributes
+from trulens.core.otel.instrument import SpanAttributes, instrument
+
 from src.rag.engine import RAGEngine
 
 SpanType = SpanAttributes.SpanType

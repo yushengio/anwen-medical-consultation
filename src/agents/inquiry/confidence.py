@@ -1,6 +1,7 @@
 # src/agents/inquiry/confidence.py
 
 from __future__ import annotations
+
 from src.agents.inquiry.state import CandidateDisease, PatientContext
 
 

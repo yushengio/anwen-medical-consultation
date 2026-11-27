@@ -1,19 +1,15 @@
-from dotenv import load_dotenv
+from langchain.agents import create_agent
 from langchain.agents.middleware import SummarizationMiddleware
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.redis import AsyncRedisSaver
-from langchain.agents import create_agent
-from agents.tools.store_tools import save_memory, search_memory
 
-from agents.tools.worker_tools import WORKER_TOOLS, UserContext
-from core.config import get_settings
-from infra.milvus_client import get_milvus_client_alias
-from infra.milvus_store import MilvusStore
+from src.agents.tools.store_tools import save_memory, search_memory
+from src.agents.tools.worker_tools import WORKER_TOOLS, UserContext
+from src.core.config import get_settings
+from src.infra.milvus_client import get_milvus_client_alias
+from src.infra.milvus_store import MilvusStore
 from src.infra.redis_cache import get_checkpointer_redis
 
-
-
-load_dotenv()
 settings = get_settings()
 
 SUPERVISOR_SYSTEM_PROMPT = """你是天宫医疗的智能总助手。

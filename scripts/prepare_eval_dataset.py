@@ -11,11 +11,11 @@
   python scripts/prepare_eval_dataset.py
   python scripts/prepare_eval_dataset.py --size 200
 """
+import argparse
 import json
 import os
-import sys
 import random
-import argparse
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -230,7 +230,7 @@ def main():
     print(f"     总量: {len(dataset)} 条")
     print(f"     来源分布: {sources}")
     print(f"     类别分布: {categories}")
-    print(f"\n[示例]")
+    print("\n[示例]")
     for item in dataset[:3]:
         print(f"  Q: {item['question'][:50]}...")
         print(f"  A: {item['reference_answer'][:50]}...")

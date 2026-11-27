@@ -1,20 +1,22 @@
 # src/api/routers/chat.py
 
 from __future__ import annotations
+
 import json
 import traceback
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
+from loguru import logger
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from loguru import logger
 
+from src.agents.inquiry.graph import build_inquiry_deps, run_inquiry
+from src.agents.inquiry.state import InquiryPhase, InquiryState
+from src.agents.supervisor_agent import UserContext, get_supervisor_agent
+from src.agents.workers.inquiry_agent import handle_handoff
 from src.infra.database import get_db
 from src.infra.redis_cache import get_checkpointer_redis
-from src.agents.supervisor_agent import get_supervisor_agent, UserContext
-from src.agents.inquiry.graph import run_inquiry, build_inquiry_deps
-from src.agents.inquiry.state import InquiryState, InquiryPhase
-from src.agents.workers.inquiry_agent import handle_handoff
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 
@@ -109,8 +111,8 @@ async def chat(
         reply = result["messages"][-1].content
         return ChatResponse(reply=reply, session_id=req.session_id)
 
-    except Exception as e:
-        logger.exception(f"chat 接口异常")
+    except Exception:
+        logger.exception("chat 接口异常")
         raise HTTPException(status_code=500, detail=traceback.format_exc())
 
 
@@ -167,8 +169,8 @@ async def chat_stream(
             )
             yield f"data: {done_data}\n\n"
 
-        except Exception as e:
-            logger.exception(f"chat/stream 接口异常")
+        except Exception:
+            logger.exception("chat/stream 接口异常")
             error_data = json.dumps({"type": "error", "message": traceback.format_exc()}, ensure_ascii=False)
             yield f"data: {error_data}\n\n"
 

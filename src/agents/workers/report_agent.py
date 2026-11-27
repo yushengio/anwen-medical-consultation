@@ -1,7 +1,6 @@
 # src/agents/workers/report_agent.py
 
 from langchain.agents import create_agent
-from src.core.config import get_llm
 
 REPORT_SYSTEM_PROMPT = """你是天宫医疗的报告解读助手。
 
@@ -21,6 +20,8 @@ REPORT_SYSTEM_PROMPT = """你是天宫医疗的报告解读助手。
 
 
 def create_report_agent():
+    from src.core.config import get_llm
+
     llm = get_llm(temperature=0.1)
 
     # 当前阶段：模拟解读

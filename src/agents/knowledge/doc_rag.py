@@ -1,10 +1,11 @@
 # src/agents/knowledge/doc_rag.py
 
 from __future__ import annotations
-from loguru import logger
-from langchain_core.messages import SystemMessage
-from langchain_core.language_models import BaseChatModel
+
 from langchain_core.embeddings import Embeddings
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import SystemMessage
+from loguru import logger
 from pymilvus import MilvusClient
 
 from src.agents.knowledge.prompts import DOC_QA_PROMPT

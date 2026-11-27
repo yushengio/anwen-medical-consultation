@@ -6,10 +6,10 @@ RAG Triad 评估指标 - TruLens 2.7+ Metric API
   2. 上下文相关性 (Question → Context)
   3. 有据性 (Context → Answer)
 """
+import numpy as np
 from trulens.core.metric import Metric
 from trulens.core.metric.selector import Selector
 from trulens.providers.litellm import LiteLLM
-import numpy as np
 
 
 def build_rag_triad_metrics(provider: LiteLLM) -> list[Metric]:

@@ -1,21 +1,23 @@
 # src/api/routers/knowledge.py
 
 from __future__ import annotations
+
 import os
 import tempfile
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
-from pydantic import BaseModel
-from loguru import logger
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from langchain_community.embeddings import DashScopeEmbeddings
+from loguru import logger
+from pydantic import BaseModel
 from pymilvus import MilvusClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agents.knowledge.doc_ingestion import ensure_knowledge_collection, ingest_file
+from src.agents.knowledge.doc_rag import COLLECTION_NAME
 from src.core.config import get_settings
 from src.infra.database import get_db
 from src.infra.milvus_client import get_milvus_client_alias
 from src.infra.minio_client import upload_file as minio_upload
-from src.agents.knowledge.doc_ingestion import ingest_file, ensure_knowledge_collection
-from src.agents.knowledge.doc_rag import COLLECTION_NAME
 
 settings = get_settings()
 router = APIRouter(prefix="/api/v1/knowledge", tags=["knowledge"])

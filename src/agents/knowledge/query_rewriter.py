@@ -1,10 +1,12 @@
 # src/agents/knowledge/query_rewriter.py
 
 from __future__ import annotations
+
 import json
-from loguru import logger
-from langchain_core.messages import SystemMessage
+
 from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import SystemMessage
+from loguru import logger
 
 from src.agents.knowledge.prompts import QUERY_REWRITE_PROMPT
 

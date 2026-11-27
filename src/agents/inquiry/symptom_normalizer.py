@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
-from loguru import logger
-from pydantic import BaseModel, Field
-from langchain_core.messages import SystemMessage
-from langchain_core.language_models import BaseChatModel
+
 from langchain_core.embeddings import Embeddings
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import SystemMessage
+from loguru import logger
 from neo4j import AsyncDriver
+from pydantic import BaseModel, Field
 from pymilvus import MilvusClient
+
 
 # ── 第一层：结构化输出模型 ────────────────────────────────────────────────
 class SymptomsOutput(BaseModel):

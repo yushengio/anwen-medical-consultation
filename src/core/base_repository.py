@@ -1,7 +1,9 @@
 #  mybatis 的 basemapper
-from typing import TypeVar, Generic, Type, Sequence
-from sqlalchemy import select, delete, or_, func
+from typing import Generic, Sequence, Type, TypeVar
+
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.core.base_model import BaseModel
 
 # 泛型类型声明。 bound 表示 T 必须是 BaseModel 的子类

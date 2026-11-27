@@ -2,7 +2,7 @@
 Dense (向量) + Sparse (BM25) 混合检索，RRF 融合。
 需要集合中有 sparse_embedding 字段 (Milvus 2.6 内置 BM25)。
 """
-from pymilvus import MilvusClient, AnnSearchRequest, RRFRanker
+from pymilvus import AnnSearchRequest, MilvusClient, RRFRanker
 
 
 async def hybrid_search(

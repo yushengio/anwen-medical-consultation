@@ -1,6 +1,7 @@
 from langchain_core.tools import tool
 from langgraph.prebuilt import ToolRuntime
 
+
 def get_user_id(runtime: ToolRuntime):
     # 从 thread_id 中提取用户ID
     if runtime.config.get("configurable"):

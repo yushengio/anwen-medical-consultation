@@ -1,10 +1,13 @@
 # src/agents/inquiry/state.py
 from __future__ import annotations
+
 from enum import Enum
 from typing import Annotated
-from pydantic import BaseModel, Field
-from langgraph.graph.message import add_messages
+
 from langchain_core.messages import BaseMessage
+from langgraph.graph.message import add_messages
+from pydantic import BaseModel, Field
+
 # from langgraph.graph import START,END
 
 # ── 阶段枚举：驱动 LangGraph 路由逻辑 ──────────────────────────────────

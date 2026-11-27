@@ -1,14 +1,14 @@
 # src/agents/workers/operation_agent.py
 
 from langchain.agents import create_agent
-from langchain_deepseek import ChatDeepSeek
 from langchain_community.embeddings import DashScopeEmbeddings
+from langchain_deepseek import ChatDeepSeek
 from pymilvus import MilvusClient
 
-from src.core.config import get_settings
-from src.infra.neo4j_client import get_neo4j_driver
-from src.infra.milvus_client import get_milvus_client_alias
 from src.agents.knowledge.tools import KnowledgeDeps, build_knowledge_tools
+from src.core.config import get_settings
+from src.infra.milvus_client import get_milvus_client_alias
+from src.infra.neo4j_client import get_neo4j_driver
 
 settings = get_settings()
 

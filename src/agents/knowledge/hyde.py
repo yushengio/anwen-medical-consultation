@@ -1,10 +1,11 @@
 # src/agents/knowledge/hyde.py
 
 from __future__ import annotations
-from loguru import logger
-from langchain_core.messages import SystemMessage
-from langchain_core.language_models import BaseChatModel
+
 from langchain_core.embeddings import Embeddings
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import SystemMessage
+from loguru import logger
 
 from src.agents.knowledge.prompts import HYDE_PROMPT
 

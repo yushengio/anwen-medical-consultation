@@ -1,4 +1,5 @@
 from langchain_openai import ChatOpenAI
+
 from src.rag.config import GenerationConfig
 
 DOC_QA_PROMPT = """你是专业的医学知识助手。请根据以下参考资料回答用户问题。

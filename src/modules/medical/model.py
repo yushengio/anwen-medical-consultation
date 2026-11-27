@@ -8,10 +8,11 @@
 # - 关联关系通过外键维护，不在 ORM 层定义 relationship（保持简单）
 # ============================================================
 
-from sqlalchemy import String, Text, Integer, Float, Boolean, ForeignKey, Index
+from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.base_model import BaseModel
+
 
 # ----------------------------------------------------------
 # 科室表
