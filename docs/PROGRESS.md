@@ -75,8 +75,16 @@
 
 ## P1-4：导入脚本整改
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`f691ec7fe7b589b7420cf00c5848241a0ccdd0a3`。
 - 验收命令：PostgreSQL 导入脚本连续运行两次，六类数据总数保持 `departments=54, symptoms=5998, drugs=3828, diseases=8807, disease_symptoms=54707, disease_drugs=74119`；`pytest -m integration test/test_init_postgres.py -q` 通过（1 passed）；Neo4j 导入脚本连续运行两次，七类节点及八类关系的数量相同；症状索引连续运行两次，索引为 5,998 条，第二次新增 0 条且未调用 Embedding；Ruff 通过。
 - 未验证：无环境依赖验收项；本轮运行时 Docker 和 DashScope Key 均可用。
 - 与文档不一致：首次症状向量化发现 DashScope 单次最多接受 20 条，原脚本 100 条请求被拒（400）；已缩小为 20 条并完成全部 5,998 条导入。该失败命令及修复后的重复运行结果均如实记录。
 - 审查留意：Neo4j 默认不清库，只有 `--reset` 显式请求后打印待删除节点数并清理；实体/关系统计基于数据库实时计数。
+
+## P1-5：演示用患者数据
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`python scripts/seed_demo_data.py` 连续运行两次均成功；SQL 断言确认 `patients=203`、`session_id LIKE 'seed-%'` 的 `consultations=2000`，紧急等级为 normal=1,700、urgent=240、emergency=60。
+- 未验证：无环境依赖验收项；使用本轮 PostgreSQL。
+- 与文档不一致：首次执行暴露患者自增序列未跟随固定 ID 1、2、3，随后在插入演示档案后同步序列；另修正将 tuple 传给随机 shuffle 的类型错误，之后两次重跑及数量断言通过。
+- 审查留意：病史疾病名在已导入 `diseases` 表中存在；全部诊断及科室均从真实表读取，脚本仅删除带演示名称前缀和 `seed-` 标记的数据。
