@@ -6,7 +6,6 @@ import os
 import tempfile
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from langchain_community.embeddings import DashScopeEmbeddings
 from loguru import logger
 from pydantic import BaseModel
 from pymilvus import MilvusClient
@@ -15,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.agents.knowledge.doc_ingestion import ensure_knowledge_collection, ingest_file
 from src.agents.knowledge.doc_rag import COLLECTION_NAME
 from src.core.config import get_settings
+from src.core.llm import get_embeddings
 from src.infra.database import get_db
 from src.infra.milvus_client import get_milvus_client_alias
 from src.infra.minio_client import upload_file as minio_upload
@@ -24,10 +24,7 @@ router = APIRouter(prefix="/api/v1/knowledge", tags=["knowledge"])
 
 
 def _get_deps():
-    embedding_model = DashScopeEmbeddings(
-        model=settings.EMBEDDING_MODEL,
-        dashscope_api_key=settings.DASHSCOPE_API_KEY,
-    )
+    embedding_model = get_embeddings()
     get_milvus_client_alias()
     milvus_client = MilvusClient(
         uri=f"http://{settings.MILVUS_HOST}:{settings.MILVUS_PORT}"

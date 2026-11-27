@@ -23,12 +23,17 @@ def get_llm_provider() -> LiteLLM:
     注意：参数名是 model_engine，不是 model_name。
     前缀 openai/ 表示走 OpenAI 兼容协议。
     """
+    if settings.LLM_PROVIDER == "dashscope":
+        model_engine = f"openai/{settings.DASHSCOPE_MODEL_FLASH}"
+        api_key = settings.DASHSCOPE_API_KEY
+        api_base = settings.DASHSCOPE_BASE_URL_CHAT
+    else:
+        model_engine = f"deepseek/{settings.DEEPSEEK_MODEL_FLASH}"
+        api_key = settings.DEEPSEEK_API_KEY
+        api_base = "https://api.deepseek.com"
     return LiteLLM(
-        model_engine=f"openai/{settings.CHAT_MODEL}",
-        completion_kwargs={
-            "api_key": settings.DASHSCOPE_API_KEY,
-            "api_base": settings.BASE_URL_CHAT,
-        },
+        model_engine=model_engine,
+        completion_kwargs={"api_key": api_key, "api_base": api_base},
     )
 
 

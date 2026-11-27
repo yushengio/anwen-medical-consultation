@@ -23,12 +23,17 @@ def get_llm_provider() -> LiteLLM:
     评估用 LLM Provider。
     通过 LiteLLM 对接 DeepSeek (OpenAI 兼容 API)。
     """
+    if settings.LLM_PROVIDER == "dashscope":
+        model_engine = f"openai/{settings.DASHSCOPE_MODEL_FLASH}"
+        api_key = settings.DASHSCOPE_API_KEY
+        api_base = settings.DASHSCOPE_BASE_URL_CHAT
+    else:
+        model_engine = f"deepseek/{settings.DEEPSEEK_MODEL_FLASH}"
+        api_key = settings.DEEPSEEK_API_KEY
+        api_base = "https://api.deepseek.com"
     return LiteLLM(
-        model_engine="openai/deepseek-v4-flash",
-        completion_kwargs={
-            "api_key": settings.DASHSCOPE_API_KEY,
-            "api_base": settings.BASE_URL_CHAT,
-        },
+        model_engine=model_engine,
+        completion_kwargs={"api_key": api_key, "api_base": api_base},
     )
 
 

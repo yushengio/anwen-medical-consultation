@@ -1,11 +1,11 @@
 from langchain.agents import create_agent
 from langchain.agents.middleware import SummarizationMiddleware
-from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.redis import AsyncRedisSaver
 
 from src.agents.tools.store_tools import save_memory, search_memory
 from src.agents.tools.worker_tools import WORKER_TOOLS, UserContext
 from src.core.config import get_settings
+from src.core.llm import get_chat_model, get_embeddings
 from src.infra.milvus_client import get_milvus_client_alias
 from src.infra.milvus_store import MilvusStore
 from src.infra.redis_cache import get_checkpointer_redis
@@ -58,17 +58,7 @@ SUPERVISOR_SYSTEM_PROMPT = """你是天宫医疗的智能总助手。
 
 def _get_embedding_model():
     """返回向量化模型。根据你的实际情况替换。"""
-    # 方案A：使用 DashScope（阿里云）
-    from langchain_community.embeddings import DashScopeEmbeddings
-    return DashScopeEmbeddings(model=settings.DASHSCOPE_EMBEDDINGS)
-
-    # 方案B：使用 Ollama 本地模型
-    # from langchain_ollama import OllamaEmbeddings
-    # return OllamaEmbeddings(model="nomic-embed-text")
-
-    # 方案C：使用 OpenAI
-    # from langchain_openai import OpenAIEmbeddings
-    # return OpenAIEmbeddings(model="text-embedding-3-small")
+    return get_embeddings()
 
 async def create_supervisor_agent():
     """
@@ -107,17 +97,8 @@ async def create_supervisor_agent():
 
 
     # 3. 创建 Agent
-    # llmDeep = ChatDeepSeek(model=settings.DEEPSEEK_MODEL_FLASH)
-    llmQwenFlash = ChatOpenAI(
-        model=settings.DASHSCOPE_MODEL_FLASH,
-        api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.DASHSCOPE_BASE_URL_CHAT
-    )
-    llmQwenPro = ChatOpenAI(
-        model=settings.DASHSCOPE_MODEL_MAX,
-        api_key=settings.DASHSCOPE_API_KEY,
-        base_url=settings.DASHSCOPE_BASE_URL_CHAT
-    )
+    llmQwenFlash = get_chat_model("fast")
+    llmQwenPro = get_chat_model("strong")
 
 
 

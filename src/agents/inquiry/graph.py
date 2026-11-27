@@ -3,9 +3,7 @@ from __future__ import annotations
 
 import json
 
-from langchain_community.embeddings import DashScopeEmbeddings
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-from langchain_deepseek import ChatDeepSeek
 from langgraph.graph import END, StateGraph
 from loguru import logger
 from pymilvus import MilvusClient
@@ -22,6 +20,7 @@ from src.agents.inquiry.prompts import (
 from src.agents.inquiry.state import InquiryHandoffPayload, InquiryPhase, InquiryState, PatientContext
 from src.agents.inquiry.symptom_normalizer import humanize_symptoms, normalize_symptoms
 from src.core.config import get_settings
+from src.core.llm import get_chat_model, get_embeddings
 from src.infra.milvus_client import get_milvus_client_alias
 from src.infra.neo4j_client import get_neo4j_driver
 
@@ -598,15 +597,8 @@ def build_inquiry_deps(db_session=None) -> InquiryDeps:
     构建问诊依赖注入容器的工厂函数。
     供 call_inquiry_agent 工具和 FastAPI 路由共用，避免重复代码。
     """
-    llm = ChatDeepSeek(
-        model=settings.CHAT_MODEL,
-        api_key=settings.DEEPSEEK_API_KEY,
-        temperature=0.3,
-    )
-    embedding_model = DashScopeEmbeddings(
-        model=settings.EMBEDDING_MODEL,
-        dashscope_api_key=settings.DASHSCOPE_API_KEY,
-    )
+    llm = get_chat_model("fast", temperature=0.3)
+    embedding_model = get_embeddings()
     neo4j_driver = get_neo4j_driver()
     get_milvus_client_alias()  # 确保连接已建立
     milvus_client = MilvusClient(

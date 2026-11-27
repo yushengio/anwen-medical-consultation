@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from langchain_community.embeddings import DashScopeEmbeddings
+from langchain_core.embeddings import Embeddings
 from langchain_experimental.text_splitter import SemanticChunker
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -30,7 +30,7 @@ class FixedChunker:
 
 
 class SemanticChunkerWrapper:
-    def __init__(self, embedding_model: DashScopeEmbeddings, breakpoint_threshold: float = 0.3):
+    def __init__(self, embedding_model: Embeddings, breakpoint_threshold: float = 0.3):
         self.chunker = SemanticChunker(
             embeddings=embedding_model,
             breakpoint_threshold_type="percentile",
@@ -69,7 +69,7 @@ class ParentChildChunker:
         return chunks
 
 
-def get_chunker(config: ChunkingConfig, embedding_model: DashScopeEmbeddings = None):
+def get_chunker(config: ChunkingConfig, embedding_model: Embeddings = None):
     if config.strategy == "semantic":
         return SemanticChunkerWrapper(embedding_model)
     elif config.strategy == "parent_child":

@@ -1,10 +1,17 @@
 # 读取环境变量
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+
+
+class ConfigError(RuntimeError):
+    """应用运行配置缺失或无效。"""
+
+
 class Settings(BaseSettings):
     APP_NAME: str = "tiangong-agent"
     APP_ENV: str = "dev"
@@ -38,17 +45,22 @@ class Settings(BaseSettings):
     NEO4J_USER: str = "neo4j"
     NEO4J_PASSWORD: str = "medical123"
 
-    #Qwen模型
+    # 模型服务配置
+    LLM_PROVIDER: Literal["dashscope", "deepseek"] = "dashscope"
     DASHSCOPE_API_KEY: str = ""
     DASHSCOPE_MODEL_FLASH: str = "qwen3.7-flash"
     DASHSCOPE_MODEL_MAX: str = "qwen3.7-max-2026-06-08"
     DASHSCOPE_EMBEDDINGS: str = "qwen3.7-text-embedding"
-    DASHSCOPE_BASE_URL_CHAT: str = ""
+    DASHSCOPE_BASE_URL_CHAT: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    EMBEDDING_DIM: int = 1024
 
-    #Deepseek模型
     DEEPSEEK_API_KEY: str = ""
     DEEPSEEK_MODEL_FLASH: str = "deepseek-v4-flash"
     DEEPSEEK_MODEL_PRO: str = "deepseek-v4-pro"
+
+    MINERU_API_URL: str = "http://localhost:8000"
+    MINERU_TIMEOUT: int = 300
+    MINERU_BACKEND: str = "pipeline"
 
     # 多模态
     VL_MODEL: str = ""

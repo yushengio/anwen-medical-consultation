@@ -11,8 +11,16 @@
 
 ## P0-2：统一导入路径和打包方式
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`c8fb419ad858d130ddfc234e71f419f989fd7d30`。
 - 验收命令：`conda run -n tiangong python -m pip install -e '.[dev]'` 成功；`rg -n '^[[:space:]]*from (agents|core|infra|modules|api|utils)\.' src scripts test` 无输出；指定五个模块的 `python -c` 导入通过；`ruff check src scripts test` 通过。
 - 未验证：无环境依赖验收项。
 - 与文档不一致：P0-2 lint 发现 NL2SQL 的 SQL 返回值与消费者约定不一致且 `search_sql` 引用了未定义的 `validated`。为使错误可静态检查并保持已有消费者接口一致，改为返回查询数据与已校验 SQL，并适配融合检索；另外提前修复重复预约函数和其 `uuid`/Pydantic 导入问题，确保本任务要求的全仓 lint 和导入验收通过。
 - 审查留意：Ruff `TID251` 在本阶段保持关闭，待 P0-3 模型工厂接入后启用。
+
+## P0-3：配置项和模型工厂
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`rg -n 'settings\.(CHAT_MODEL|EMBEDDING_MODEL|BASE_URL_CHAT)' src scripts` 无输出；`ruff check src scripts test` 通过（含 `TID251`）；`pytest test/core/test_llm.py -q` 通过（6 passed）。另检查 `.env.example` 与 `Settings.model_fields` 完全对应，无缺少或多余字段。
+- 未验证：无真实模型 API 调用；该项由单元测试替身覆盖，实际 API Key 连通性本任务不要求。
+- 与文档不一致：`mineru_client.py` 仅从配置读取 `MINERU_BACKEND`，代码中没有可沿用的后端默认值；按 MinerU 常用解析入口设置为 `pipeline`，后续应与部署版本核对。
+- 审查留意：所有模型与 Embedding 的直接构造仅保留在 `src/core/llm.py`，业务代码统一走缓存工厂。

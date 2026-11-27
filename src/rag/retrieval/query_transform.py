@@ -1,6 +1,6 @@
 import json
 
-from langchain_openai import ChatOpenAI
+from langchain_core.language_models import BaseChatModel
 
 REWRITE_PROMPT = """你是医学信息检索专家。将用户的口语化问题改写为适合检索的标准医学查询。
 
@@ -14,7 +14,7 @@ REWRITE_PROMPT = """你是医学信息检索专家。将用户的口语化问题
 返回 JSON: {{"rewritten": "改写后的主查询", "sub_queries": ["子查询1", "子查询2"]}}"""
 
 
-async def rewrite_query(question: str, llm: ChatOpenAI) -> str:
+async def rewrite_query(question: str, llm: BaseChatModel) -> str:
     response = await llm.ainvoke(REWRITE_PROMPT.format(question=question))
     try:
         result = json.loads(response.content)

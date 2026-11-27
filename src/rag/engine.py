@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
-from langchain_community.embeddings import DashScopeEmbeddings
-from langchain_openai import ChatOpenAI
+from langchain_core.embeddings import Embeddings
+from langchain_core.language_models import BaseChatModel
 from pymilvus import MilvusClient
 
 from src.rag.config import RAGConfig
@@ -16,8 +16,8 @@ from src.rag.retrieval.vector_search import vector_search
 @dataclass
 class RAGDeps:
     milvus: MilvusClient
-    embedding_model: DashScopeEmbeddings
-    llm: ChatOpenAI
+    embedding_model: Embeddings
+    llm: BaseChatModel
     config: RAGConfig
 
 

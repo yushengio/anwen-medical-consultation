@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from trulens.apps.app import TruApp
 
 from src.core.config import get_settings
+from src.core.llm import get_chat_model, get_embeddings
 from src.rag.config import ChunkingConfig, RAGConfig, RetrievalConfig
 from src.rag.engine import RAGDeps, RAGEngine
 from src.rag.evaluation.feedbacks import build_rag_triad_metrics
@@ -54,20 +55,12 @@ EXPERIMENTS = {
 
 
 def _build_deps(config: RAGConfig) -> RAGDeps:
-    from langchain_community.embeddings import DashScopeEmbeddings
-    from langchain_openai import ChatOpenAI
     from pymilvus import MilvusClient
 
     return RAGDeps(
         milvus=MilvusClient(uri=f"http://{settings.MILVUS_HOST}:{settings.MILVUS_PORT}"),
-        embedding_model=DashScopeEmbeddings(
-            model=settings.EMBEDDING_MODEL, dashscope_api_key=settings.DASHSCOPE_API_KEY
-        ),
-        llm=ChatOpenAI(
-            model="qwen3.5-flash",
-            api_key=settings.DASHSCOPE_API_KEY,
-            base_url=settings.BASE_URL_CHAT,
-        ),
+        embedding_model=get_embeddings(),
+        llm=get_chat_model("fast"),
         config=config,
     )
 

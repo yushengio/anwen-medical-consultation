@@ -12,10 +12,10 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from langchain_community.embeddings import DashScopeEmbeddings
 from pymilvus import MilvusClient
 
 from src.core.config import get_settings
+from src.core.llm import get_embeddings
 from src.infra.database import AsyncSessionLocal
 from src.infra.milvus_client import get_milvus_client_alias
 
@@ -29,10 +29,7 @@ async def main():
     milvus_client = MilvusClient(
         uri=f"http://{settings.MILVUS_HOST}:{settings.MILVUS_PORT}"
     )
-    embedding_model = DashScopeEmbeddings(
-        model=settings.EMBEDDING_MODEL,
-        dashscope_api_key=settings.DASHSCOPE_API_KEY,
-    )
+    embedding_model = get_embeddings()
 
     async with AsyncSessionLocal() as db:
         from src.agents.knowledge.doc_ingestion import ingest_drug_instructions

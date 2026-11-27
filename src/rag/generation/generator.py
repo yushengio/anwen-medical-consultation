@@ -1,4 +1,4 @@
-from langchain_openai import ChatOpenAI
+from langchain_core.language_models import BaseChatModel
 
 from src.rag.config import GenerationConfig
 
@@ -21,7 +21,7 @@ DOC_QA_PROMPT = """你是专业的医学知识助手。请根据以下参考资�
 async def generate_answer(
     query: str,
     contexts: list[dict],
-    llm: ChatOpenAI,
+    llm: BaseChatModel,
     config: GenerationConfig,
 ) -> str:
     context_parts = []
