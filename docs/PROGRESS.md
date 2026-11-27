@@ -83,8 +83,16 @@
 
 ## P1-5：演示用患者数据
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`90d3c9ed78d9a1cfbfbc8d3d17cca2264a2f8051`。
 - 验收命令：`python scripts/seed_demo_data.py` 连续运行两次均成功；SQL 断言确认 `patients=203`、`session_id LIKE 'seed-%'` 的 `consultations=2000`，紧急等级为 normal=1,700、urgent=240、emergency=60。
 - 未验证：无环境依赖验收项；使用本轮 PostgreSQL。
 - 与文档不一致：首次执行暴露患者自增序列未跟随固定 ID 1、2、3，随后在插入演示档案后同步序列；另修正将 tuple 传给随机 shuffle 的类型错误，之后两次重跑及数量断言通过。
 - 审查留意：病史疾病名在已导入 `diseases` 表中存在；全部诊断及科室均从真实表读取，脚本仅删除带演示名称前缀和 `seed-` 标记的数据。
+
+## P1-6：一键初始化和数据校验
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：隔离 Docker 环境中 `python scripts/bootstrap.py` 连续两次均退出 0；两次均打印各步骤耗时，最终检查疾病/症状表与图谱数量一致、必需关系非空、演示患者存在、感冒的症状/科室/检查存在、Milvus 向量数量相等。结果为疾病 8,807、症状 5,998、Milvus 5,998；演示患者 203、seed 问诊 2,000。`python scripts/verify_data.py --skip-embedding` 也退出 0 并明确跳过向量数量项。离线测试与 Ruff 复验通过。
+- 未验证：无；五种中间件、数据导入、Embedding 和完整校验均在本机 Docker 环境实际执行。
+- 与文档不一致：首次直接运行 bootstrap 发现 `scripts/` 不是可导入 Python 包；按文档要求的 `python scripts/bootstrap.py` 运行路径，改为脚本同目录导入 `verify_data` 后完整执行通过。验证时当前 `.env` 指向的 Redis/MinIO 与隔离 Compose 使用不同端口及凭据，因此只对本进程设置环境变量连接本轮临时容器，不修改 `.env`。
+- 审查留意：README 已记录实际实体、关联、图谱节点和关系数量；脚本错误时会打印失败步骤并停止后续操作。

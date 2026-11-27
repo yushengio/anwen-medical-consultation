@@ -44,3 +44,31 @@ docker compose up -d --wait
 alembic upgrade head
 ```
 
+## 数据
+
+使用 `scripts/bootstrap.py` 导入 `medical.json` 后，本地数据统计如下（2026-11-28 实际核验）：
+
+| PostgreSQL 实体/关联 | 数量 |
+|---|---:|
+| 科室 | 54 |
+| 疾病 | 8,807 |
+| 症状 | 5,998 |
+| 药品 | 3,828 |
+| 疾病-症状关联 | 54,707 |
+| 疾病-药品关联 | 74,119 |
+| 演示患者 | 203 |
+| 演示问诊记录 | 2,000 |
+
+| Neo4j 节点 | 数量 | Neo4j 关系 | 数量 |
+|---|---:|---|---:|
+| Disease | 8,807 | HAS_SYMPTOM | 54,710 |
+| Symptom | 5,998 | BELONGS_TO | 16,781 |
+| Drug | 3,828 | COMMON_DRUG | 14,647 |
+| Department | 54 | RECOMMEND_DRUG | 59,465 |
+| Check | 3,353 | NEED_CHECK | 39,418 |
+| Food | 4,746 | DO_EAT | 40,221 |
+| Producer | 0 | NO_EAT | 22,239 |
+|  |  | ACOMPANY_WITH | 12,024 |
+
+Milvus `symptom_index` 向量数为 5,998，与 PostgreSQL 症状行数一致。Neo4j 的关系数量按关系对计数，数据源中同一疾病可以关联多个科室，因此不要求与 PostgreSQL 的疾病-症状关联表行数完全相同。
+
