@@ -27,8 +27,16 @@
 
 ## P0-4：清理重复代码和明显错误
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`1282209285e1c26561e1963771ed20cc1958bf62`。
 - 验收命令：`python -c "from src.agents.tools.worker_tools import WORKER_TOOLS; assert len(WORKER_TOOLS) == 5"` 通过；启动 `uvicorn src.main:app` 后，`GET /health` 返回 `{"status":"ok"}`，`GET /openapi.json` 包含 `/api/v1/chat`。
 - 未验证：无环境依赖验收项。当前健康接口本身不依赖中间件，已通过真实 HTTP 请求验证。
 - 与文档不一致：P0-2 已提前处理 `inquiry_agent.py` 中重复的预约定义及导入错误；本任务继续清理残留注释旧实现并集中 `UserContext`。
 - 审查留意：`UserContext` 现位于 `src/agents/context.py`，包含可空 `patient_id`；chat 与 knowledge 路由已注册到 FastAPI 应用。
+
+## P0-5：测试基础设施
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`pytest -m "not integration"` 在 `tiangong` 环境通过（10 passed，4 deselected）；`ruff check src scripts test` 通过。`FakeChatModel` 三类行为测试均通过。
+- 未验证：集成测试需要真实 API Key 和中间件，按任务标记为 `integration`，默认离线验收中未运行。
+- 与文档不一致：`conda run` 在 Windows GBK 输出包装时因无法编码 pytest 的 Unicode 输出而报错；改用同一 `tiangong` 环境下的 `Scripts/pytest.exe` 直接运行，测试成功。首次新建 FakeChatModel 测试发现 LangChain 要求 `_generate` 接收 `run_manager`，且 `RunnableLambda` 需要同步函数参数，已修复后复验通过。
+- 审查留意：旧问诊测试已删除；Supervisor 用例整体标记为集成测试；导入规范测试扫描 `src/` 下所有 Python 文件。

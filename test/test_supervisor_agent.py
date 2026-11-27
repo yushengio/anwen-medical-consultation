@@ -1,6 +1,21 @@
 import uuid
 
-from src.agents.supervisor_agent import chat_endpoint
+import pytest
+
+from src.agents.context import UserContext
+from src.agents.supervisor_agent import get_supervisor_agent
+
+pytestmark = pytest.mark.integration
+
+
+async def chat_endpoint(user_id: str, session_id: str, message: str) -> str:
+    agent = await get_supervisor_agent()
+    result = await agent.ainvoke(
+        {"messages": [{"role": "user", "content": message}]},
+        config={"configurable": {"thread_id": f"{user_id}:{session_id}"}},
+        context=UserContext(user_id=user_id, session_id=session_id),
+    )
+    return result["messages"][-1].content
 
 
 # @pytest.mark.asyncio
