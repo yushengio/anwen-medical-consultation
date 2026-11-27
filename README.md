@@ -33,3 +33,14 @@ uvicorn src.main:app --port 8080 --reload
 ## env配置
 把 .env.example 复制一份 叫 .env ，修改为自己的信息即可
 
+## 开发数据库重建
+
+开发环境需要重建 PostgreSQL 数据库时，执行以下命令（此操作会删除本地 PostgreSQL 数据）：
+
+```bash
+docker compose down
+# 删除 docker/postgres_data 目录
+docker compose up -d --wait
+alembic upgrade head
+```
+

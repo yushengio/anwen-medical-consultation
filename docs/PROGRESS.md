@@ -51,8 +51,16 @@
 
 ## P1-1：docker-compose
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`df04e827cfe6647aa03b79b6111c9725a232a0b0`。
 - 验收命令：在系统临时目录创建全新 `docker/` 和隔离 Compose 项目，运行 `docker compose up -d --wait` 成功（退出码 0）；`docker compose ps` 显示 PostgreSQL、Redis、etcd、MinIO、Milvus、Neo4j 全部 healthy，Attu running。
 - 未验证：无环境依赖验收项。
 - 与文档不一致：没有。Attu 使用 v2.6 系列已发布的最新标签 `v2.6.5`。
 - 审查留意：本机其它项目占用了 Redis、MinIO 默认端口，验收通过宿主机端口环境变量覆盖避免冲突；隔离副本中移除了固定 `container_name`，未变更仓库 Compose 文件的命名行为。
+
+## P1-2：合并为一个初始迁移
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`alembic upgrade head` 通过；`alembic check` 输出 `No new upgrade operations detected.`；`alembic downgrade base` 后再次 `alembic upgrade head` 通过；使用 SQLAlchemy Inspector 核对共创建 11 张业务表。
+- 未验证：无环境依赖验收项；使用本轮 P1-1 创建的干净 PostgreSQL 容器。
+- 与文档不一致：无。
+- 审查留意：自增 BigInteger 主键序列由 PostgreSQL 自动生成；`alembic check` 已确认 ORM 和迁移定义无差异。

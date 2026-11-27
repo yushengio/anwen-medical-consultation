@@ -1,8 +1,8 @@
-"""init medical schema
+"""initial
 
-Revision ID: 24a6b7ecd98f
-Revises: 51bbf784ed28
-Create Date: 2026-08-13 18:00:41.217279
+Revision ID: 0001
+Revises: 
+Create Date: 2026-11-28 04:18:06.582758
 
 """
 from typing import Sequence, Union
@@ -12,8 +12,8 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '24a6b7ecd98f'
-down_revision: Union[str, Sequence[str], None] = '51bbf784ed28'
+revision: str = '0001'
+down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -47,6 +47,34 @@ def upgrade() -> None:
     )
     op.create_index('ix_drugs_category', 'drugs', ['category'], unique=False)
     op.create_index('ix_drugs_name', 'drugs', ['name'], unique=False)
+    op.create_table('knowledge_feedback',
+    sa.Column('user_id', sa.String(length=64), nullable=False, comment='用户 ID'),
+    sa.Column('question', sa.String(length=500), nullable=False, comment='用户提问'),
+    sa.Column('answer_preview', sa.String(length=500), nullable=False, comment='系统回答预览'),
+    sa.Column('rating', sa.SmallInteger(), nullable=False, comment='1=有用, -1=无用, 0=未评价'),
+    sa.Column('comment', sa.String(length=1000), nullable=False, comment='用户文字反馈'),
+    sa.Column('intent', sa.String(length=50), nullable=False, comment='检索意图'),
+    sa.Column('channels', sa.String(length=100), nullable=False, comment='使用的检索通道'),
+    sa.Column('id', sa.BigInteger(), autoincrement=True, nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False, comment='创建时间'),
+    sa.Column('updated_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False, comment='更新时间'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index('ix_knowledge_feedback_rating', 'knowledge_feedback', ['rating'], unique=False)
+    op.create_index('ix_knowledge_feedback_user', 'knowledge_feedback', ['user_id'], unique=False)
+    op.create_table('knowledge_notifications',
+    sa.Column('doc_name', sa.String(length=256), nullable=False, comment='文档名称'),
+    sa.Column('doc_type', sa.String(length=50), nullable=False, comment='文档类型'),
+    sa.Column('category', sa.String(length=100), nullable=False, comment='所属分类'),
+    sa.Column('action', sa.String(length=20), nullable=False, comment='操作类型'),
+    sa.Column('is_read', sa.Boolean(), nullable=False, comment='是否已读'),
+    sa.Column('id', sa.BigInteger(), autoincrement=True, nullable=False),
+    sa.Column('created_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False, comment='创建时间'),
+    sa.Column('updated_at', sa.DateTime(), server_default=sa.text('now()'), nullable=False, comment='更新时间'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index('ix_knowledge_notifications_category', 'knowledge_notifications', ['category'], unique=False)
+    op.create_index('ix_knowledge_notifications_is_read', 'knowledge_notifications', ['is_read'], unique=False)
     op.create_table('patients',
     sa.Column('name', sa.String(length=100), nullable=False, comment='患者姓名'),
     sa.Column('gender', sa.String(length=10), nullable=True, comment='性别：男/女'),
@@ -172,6 +200,12 @@ def downgrade() -> None:
     op.drop_table('symptoms')
     op.drop_index('ix_patients_name', table_name='patients')
     op.drop_table('patients')
+    op.drop_index('ix_knowledge_notifications_is_read', table_name='knowledge_notifications')
+    op.drop_index('ix_knowledge_notifications_category', table_name='knowledge_notifications')
+    op.drop_table('knowledge_notifications')
+    op.drop_index('ix_knowledge_feedback_user', table_name='knowledge_feedback')
+    op.drop_index('ix_knowledge_feedback_rating', table_name='knowledge_feedback')
+    op.drop_table('knowledge_feedback')
     op.drop_index('ix_drugs_name', table_name='drugs')
     op.drop_index('ix_drugs_category', table_name='drugs')
     op.drop_table('drugs')

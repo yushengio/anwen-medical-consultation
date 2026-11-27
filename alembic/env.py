@@ -13,6 +13,7 @@ from src.core.config import get_settings
 # 示例：from src.modules.user.model import User
 
 from src.modules.medical.model import *
+from src.agents.knowledge.model import *
 
 config = context.config
 
