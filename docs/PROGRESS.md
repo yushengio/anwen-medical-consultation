@@ -91,8 +91,16 @@
 
 ## P1-6：一键初始化和数据校验
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`b161d6424d8e2c8f289eaf297c7d31a5f70ff4db`。
 - 验收命令：隔离 Docker 环境中 `python scripts/bootstrap.py` 连续两次均退出 0；两次均打印各步骤耗时，最终检查疾病/症状表与图谱数量一致、必需关系非空、演示患者存在、感冒的症状/科室/检查存在、Milvus 向量数量相等。结果为疾病 8,807、症状 5,998、Milvus 5,998；演示患者 203、seed 问诊 2,000。`python scripts/verify_data.py --skip-embedding` 也退出 0 并明确跳过向量数量项。离线测试与 Ruff 复验通过。
 - 未验证：无；五种中间件、数据导入、Embedding 和完整校验均在本机 Docker 环境实际执行。
 - 与文档不一致：首次直接运行 bootstrap 发现 `scripts/` 不是可导入 Python 包；按文档要求的 `python scripts/bootstrap.py` 运行路径，改为脚本同目录导入 `verify_data` 后完整执行通过。验证时当前 `.env` 指向的 Redis/MinIO 与隔离 Compose 使用不同端口及凭据，因此只对本进程设置环境变量连接本轮临时容器，不修改 `.env`。
 - 审查留意：README 已记录实际实体、关联、图谱节点和关系数量；脚本错误时会打印失败步骤并停止后续操作。
+
+## P2-1：数据层
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`alembic upgrade head` 完成 `0002`；`alembic check` 无差异；`python scripts/seed_demo_data.py` 成功保留 203 个患者与 2,000 个 seed 问诊；`pytest -m integration test/inquiry/test_consultation_repo.py -q` 通过（1 passed），验证患者甲病史、匿名记录创建、挂号状态和 JSONB 结果更新可读。
+- 未验证：无；使用本轮 PostgreSQL 环境。
+- 与文档不一致：无。
+- 审查留意：数据访问方法每次自己管理异步 Session；创建及更新错误只写日志且不向问诊调用方抛出。seed 状态比例按 P2 文档更新为 booked 70%、declined 25%、emergency 5%。

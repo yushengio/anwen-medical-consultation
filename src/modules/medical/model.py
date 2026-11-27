@@ -9,6 +9,7 @@
 # ============================================================
 
 from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.base_model import BaseModel
@@ -201,9 +202,9 @@ class Patient(BaseModel):
 class Consultation(BaseModel):
     __tablename__ = "consultations"
 
-    patient_id: Mapped[int] = mapped_column(
+    patient_id: Mapped[int | None] = mapped_column(
         ForeignKey("patients.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
         comment="患者 ID"
     )
     department_id: Mapped[int | None] = mapped_column(
@@ -216,10 +217,17 @@ class Consultation(BaseModel):
     urgency_level: Mapped[str] = mapped_column(
         String(20), default="normal", comment="紧急程度：normal=普通 / urgent=较急 / emergency=紧急"
     )
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="pending_booking", server_default="pending_booking", comment="问诊与挂号状态"
+    )
+    inquiry_result: Mapped[dict | None] = mapped_column(JSONB, nullable=True, comment="结构化问诊结果")
+    appointment_info: Mapped[dict | None] = mapped_column(JSONB, nullable=True, comment="模拟挂号结果")
     session_id: Mapped[str | None] = mapped_column(String(100), comment="关联的 Redis 会话 ID")
     milvus_doc_id: Mapped[str | None] = mapped_column(String(100), comment="向量化后在 Milvus 中的文档 ID")
 
     __table_args__ = (
         Index("ix_consultations_patient", "patient_id"),
         Index("ix_consultations_department", "department_id"),
+        Index("ix_consultations_status", "status"),
+        Index("ix_consultations_session", "session_id"),
     )

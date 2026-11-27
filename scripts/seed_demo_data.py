@@ -92,10 +92,10 @@ def seed_demo_data() -> None:
             if not diseases:
                 raise RuntimeError("没有带真实科室的疾病数据，无法生成演示问诊")
 
-            counts = ["normal"] * 1700 + ["urgent"] * 240 + ["emergency"] * 60
-            rng.shuffle(counts)
+            status_urgencies = [("booked", "normal")] * 1400 + [("declined", "urgent")] * 500 + [("emergency", "emergency")] * 100
+            rng.shuffle(status_urgencies)
             consultations = []
-            for index, urgency in enumerate(counts):
+            for index, (status, urgency) in enumerate(status_urgencies):
                 disease_id, diagnosis, department_id = rng.choice(diseases)
                 patient_id = random_patients[index % len(random_patients)]
                 created_at = _recent_weekday(rng, now)
@@ -107,6 +107,7 @@ def seed_demo_data() -> None:
                         f"近期不适，症状与{diagnosis}相关",
                         diagnosis,
                         urgency,
+                        status,
                         session_id,
                         created_at,
                         created_at,
@@ -116,7 +117,7 @@ def seed_demo_data() -> None:
             execute_values(
                 cursor,
                 """INSERT INTO consultations
-                   (patient_id, department_id, chief_complaint, diagnosis, urgency_level, session_id, created_at, updated_at)
+                   (patient_id, department_id, chief_complaint, diagnosis, urgency_level, status, session_id, created_at, updated_at)
                    VALUES %s""",
                 consultations,
                 page_size=500,
