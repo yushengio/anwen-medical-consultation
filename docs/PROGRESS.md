@@ -35,8 +35,16 @@
 
 ## P0-5：测试基础设施
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`9a7130669504c65e26c6bca8367aa7e409f4582e`。
 - 验收命令：`pytest -m "not integration"` 在 `tiangong` 环境通过（10 passed，4 deselected）；`ruff check src scripts test` 通过。`FakeChatModel` 三类行为测试均通过。
 - 未验证：集成测试需要真实 API Key 和中间件，按任务标记为 `integration`，默认离线验收中未运行。
 - 与文档不一致：`conda run` 在 Windows GBK 输出包装时因无法编码 pytest 的 Unicode 输出而报错；改用同一 `tiangong` 环境下的 `Scripts/pytest.exe` 直接运行，测试成功。首次新建 FakeChatModel 测试发现 LangChain 要求 `_generate` 接收 `run_manager`，且 `RunnableLambda` 需要同步函数参数，已修复后复验通过。
 - 审查留意：旧问诊测试已删除；Supervisor 用例整体标记为集成测试；导入规范测试扫描 `src/` 下所有 Python 文件。
+
+## P0-6：CI
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：`python -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"` 通过；额外断言工作流包含 `jobs.test`。
+- 未验证：GitHub 托管的 workflow 只有推送仓库后才能实际执行；本地未推送，也未伪造远端运行结果。
+- 与文档不一致：无。
+- 审查留意：CI 使用 Ubuntu、Python 3.13，并执行依赖安装、Ruff 和离线测试。
