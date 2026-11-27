@@ -43,8 +43,16 @@
 
 ## P0-6：CI
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`de09c05ead371da2801405a9986aca285ee91adc`。
 - 验收命令：`python -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"` 通过；额外断言工作流包含 `jobs.test`。
 - 未验证：GitHub 托管的 workflow 只有推送仓库后才能实际执行；本地未推送，也未伪造远端运行结果。
 - 与文档不一致：无。
 - 审查留意：CI 使用 Ubuntu、Python 3.13，并执行依赖安装、Ruff 和离线测试。
+
+## P1-1：docker-compose
+
+- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- 验收命令：在系统临时目录创建全新 `docker/` 和隔离 Compose 项目，运行 `docker compose up -d --wait` 成功（退出码 0）；`docker compose ps` 显示 PostgreSQL、Redis、etcd、MinIO、Milvus、Neo4j 全部 healthy，Attu running。
+- 未验证：无环境依赖验收项。
+- 与文档不一致：没有。Attu 使用 v2.6 系列已发布的最新标签 `v2.6.5`。
+- 审查留意：本机其它项目占用了 Redis、MinIO 默认端口，验收通过宿主机端口环境变量覆盖避免冲突；隔离副本中移除了固定 `container_name`，未变更仓库 Compose 文件的命名行为。
