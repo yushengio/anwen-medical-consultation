@@ -152,3 +152,11 @@
 - 首次合并运行暴露 SQLAlchemy AsyncEngine 连接池跨 pytest event loop 复用问题；e2e 测试清理后 dispose 全局 engine，并将 pytest async test/fixture loop scope 统一为 session 后，全量 integration 通过。
 - 最终离线验收：`pytest -m "not integration"` 通过（69 passed，9 deselected）；`ruff check src scripts test` 通过。
 - 仍未验证：GitHub 托管 CI 实际运行需要将提交推送到 Gitee/GitHub 配置的远端触发；本轮未推送，CI YAML 已本地解析。
+
+## GitHub Actions CI 修复（2026-11-29）
+
+- 触发于提交：`0c394fd8f3b59efb3fa8b7793faf45e73ee52291`；Actions 首次运行因 Ubuntu 无法安装 `pywin32==311` 失败。作业其余 Ruff/pytest 步骤因依赖安装失败而未执行。
+- 根因与处理：`requirements.txt` 将 Windows-only 的 `pywin32` 和 `pywin32-ctypes` 无条件安装；现添加 `sys_platform == "win32"` 环境标记，并新增 `test/test_platform_requirements.py` 验证两个包仅在 Windows 解析。
+- 验收：平台标记测试先失败后通过（1 passed）；`pip install --dry-run -e ".[dev]"` 成功；`ruff check src scripts test` 通过；`pytest -m "not integration"` 通过（70 passed，9 deselected）。
+- 未验证：修复提交需推送至 GitHub 后，才能确认托管 CI 全步骤通过。
+- 与文档不一致：无。
