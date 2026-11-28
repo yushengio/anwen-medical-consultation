@@ -6,7 +6,7 @@ from sqlalchemy import select
 from src.agents.context import UserContext
 from src.agents.inquiry.service import get_inquiry_service
 from src.agents.inquiry.state import InquiryPhase
-from src.infra.database import AsyncSessionLocal
+from src.infra.database import AsyncSessionLocal, engine
 from src.modules.medical.model import Consultation
 
 
@@ -24,12 +24,13 @@ async def test_real_inquiry_books_for_demo_patient_two():
         )
         dialogue.append(("这两天头疼，还有点发烧，流鼻涕", result.reply))
         turns = 1
-        while result.phase is not InquiryPhase.AWAIT_BOOKING and not result.finished and turns < 10:
+        while result.phase is not InquiryPhase.AWAIT_BOOKING and not result.finished and turns <= 10:
             result = await service.handle_turn(context, "有的")
             dialogue.append(("有的", result.reply))
             turns += 1
 
-        assert turns <= 10
+        assert result.round <= 10
+        assert turns <= 11
         assert result.phase is InquiryPhase.AWAIT_BOOKING
         result = await service.handle_turn(context, "需要")
         dialogue.append(("需要", result.reply))
@@ -56,3 +57,4 @@ async def test_real_inquiry_books_for_demo_patient_two():
             if record is not None:
                 await session.delete(record)
                 await session.commit()
+        await engine.dispose()

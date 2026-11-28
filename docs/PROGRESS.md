@@ -144,3 +144,11 @@
 - 未验证：DashScope Key 在本机返回 403 `Free quota exhausted`，其真实模型 e2e 未能通过；相同流程通过已配置的 DeepSeek 供应商实际验证。
 - 与文档不一致：DeepSeek V4 默认 thinking 模式与 LangChain 强制结构化输出的 `tool_choice` 不兼容，实际返回 400。依据 DeepSeek 官方 API 参数，在 DeepSeek 工厂请求中禁用 thinking 后结构化输出和端到端流程通过。医学词表中确有“情绪性感冒”等可疑症状节点，README 保留真实输出并提醒数据审查，不伪称为规范医学术语。
 - 审查留意：模拟预约使用虚构门诊医生；演示脚本可通过 `Ctrl+D`/输入结束退出，且可选 `--patient-id`。
+
+## P2 完成后的复验（2026-11-28）
+
+- DashScope 调整后，使用真实 `LLM_PROVIDER=dashscope` 再跑 `pytest -m integration test/inquiry/test_e2e.py -s -q`：通过（1 passed，约 75 秒）。真实患者乙完成症状描述、追问、结论、免责声明、预约确认和 booked 数据库写入。
+- 全量 `pytest -m integration -q` 通过（9 passed，69 deselected）。本次测试的 Redis 指向隔离栈 16379，Milvus 指向隔离栈 19530；此前一次失败是误连宿主机其它 Compose 的 Redis/Milvus 端口，故已改用一致端口重跑。
+- 首次合并运行暴露 SQLAlchemy AsyncEngine 连接池跨 pytest event loop 复用问题；e2e 测试清理后 dispose 全局 engine，并将 pytest async test/fixture loop scope 统一为 session 后，全量 integration 通过。
+- 最终离线验收：`pytest -m "not integration"` 通过（69 passed，9 deselected）；`ruff check src scripts test` 通过。
+- 仍未验证：GitHub 托管 CI 实际运行需要将提交推送到 Gitee/GitHub 配置的远端触发；本轮未推送，CI YAML 已本地解析。
