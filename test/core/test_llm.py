@@ -55,6 +55,7 @@ def test_deepseek_provider_uses_tier_model_and_caches(monkeypatch):
 
     assert isinstance(fast, FakeDeepSeek)
     assert fast.kwargs["model"] == "deepseek-v4-flash"
+    assert fast.kwargs["extra_body"] == {"thinking": {"type": "disabled"}}
     assert fast is llm_module.get_chat_model("fast")
     assert isinstance(strong, FakeDeepSeek)
     assert strong.kwargs["model"] == "deepseek-v4-pro"

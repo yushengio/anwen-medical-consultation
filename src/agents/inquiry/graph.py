@@ -60,6 +60,22 @@ class BriefExplanation(BaseModel):
     explanation: str
 
 
+SAFE_SYMPTOM_WORDING = {
+    "头痛": "头疼",
+    "发热": "发烧",
+    "发热伴寒战": "发烧并发冷",
+    "流涕": "流鼻涕",
+    "咽痛": "嗓子疼",
+    "咽喉干燥及灼热感": "嗓子干、发烫",
+    "乏力": "没力气",
+    "肌肉酸痛": "肌肉疼",
+    "腹痛": "肚子疼",
+    "腹泻": "拉肚子",
+    "恶心": "想吐",
+    "畏光": "怕光",
+}
+
+
 def _last_user_message(messages: Iterable[BaseMessage]) -> str:
     return next((str(message.content) for message in reversed(list(messages)) if isinstance(message, HumanMessage)), "")
 
@@ -161,6 +177,11 @@ async def _finish_with_candidates(state: InquiryState, deps, candidates: list[Ca
             humanized = rendered.symptoms
             if len(humanized) != len(questions):
                 humanized = questions
+            humanized = [
+                SAFE_SYMPTOM_WORDING.get(term)
+                or (wording if term in wording or wording in term else term)
+                for term, wording in zip(questions, humanized)
+            ]
         except Exception:
             humanized = questions
         state.pending_ask_symptoms = questions

@@ -35,6 +35,7 @@ def _create_chat_model(
         model=model,
         api_key=api_key,
         temperature=temperature,
+        extra_body={"thinking": {"type": "disabled"}},
     )
 
 
