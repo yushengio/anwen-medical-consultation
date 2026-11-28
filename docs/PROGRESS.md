@@ -139,7 +139,7 @@
 
 ## P2-6：端到端验证和演示脚本
 
-- Commit：待提交；提交完成后由下一条任务记录补齐哈希。
+- Commit：`922ff301738eadf83ed8c49da36100b276e2f771`。
 - 验收命令：在 P1 bootstrapped 的五种中间件上运行 `pytest -m integration test/inquiry/test_e2e.py -s -q` 成功（1 passed）；真实演示患者乙在 10 轮内进入 AWAIT_BOOKING 并同意挂号，问诊状态 END、数据库记录 booked 且科室非空。另实际运行 `python scripts/demo_inquiry.py --patient-id 2` 并把真实对话写入 README；离线套件、Ruff、CI YAML 解析和 Alembic check 待提交前最终复验。
 - 未验证：DashScope Key 在本机返回 403 `Free quota exhausted`，其真实模型 e2e 未能通过；相同流程通过已配置的 DeepSeek 供应商实际验证。
 - 与文档不一致：DeepSeek V4 默认 thinking 模式与 LangChain 强制结构化输出的 `tool_choice` 不兼容，实际返回 400。依据 DeepSeek 官方 API 参数，在 DeepSeek 工厂请求中禁用 thinking 后结构化输出和端到端流程通过。医学词表中确有“情绪性感冒”等可疑症状节点，README 保留真实输出并提醒数据审查，不伪称为规范医学术语。
