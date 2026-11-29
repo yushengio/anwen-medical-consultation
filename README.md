@@ -1,15 +1,8 @@
-# chenguang-agent-
+# 天宫医疗 Agent
 
-#### 介绍
-《天宫医疗-智能体》集中于解决医疗领域的 Agent 业务构建。包括：
-1. 智慧问诊 Agent
-2. 报告解读 Agent
-3. 药物 Agent
-4. 知识文档 Agent
-5. 运营数据 Agent
+天宫医疗 Agent 是基于 FastAPI、LangChain 和 LangGraph 的医疗领域多 Agent 项目。当前核心流程支持多轮症状追问、急症提示、分诊建议与模拟挂号，并将结构化问诊记录写入 PostgreSQL。
 
-#### 软件架构
-软件架构说明
+系统结合 Neo4j 医学图谱、Milvus 症状向量索引和 Redis 会话存储；整体设计与阶段范围见[架构说明](docs/requirements/00-overview.md)。问诊结果仅供分诊参考，不能代替医生面诊。
 
 
 #### 安装教程

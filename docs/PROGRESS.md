@@ -233,3 +233,10 @@
 - 红灯：9 failed，两个知识路由的初始化/操作异常及五种依赖异常均复现；修复后 9 passed，异常原文不进入响应。
 - 验收：`pytest test/api/test_error_privacy.py -q` 9 passed；`pytest -m "not integration" -q` 129 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 未验证：无本项外部验收。与文档不一致：无；把 _get_deps 初始化纳入同一异常处理边界，知识路由固定 500，health/deps 仅保留异常类型名。
+
+## FIX-11：README 项目名称与架构入口
+
+- Commit：本节所在 `FIX-11:` 提交；FIX-10 hash：`bffd62f`。
+- 红灯：一次性 Python 文档验收断言标题失败；更新后标题、无架构占位、架构链接三项通过。此为文档验证脚本，不增加永久 prose 单测。
+- 验收：Python 读取 README 断言通过；`pytest -m "not integration" -q` 129 passed / 9 deselected；`ruff check src scripts test` 通过。
+- 未验证：无。与文档不一致：无；仅介绍已有问诊及存储实现，不宣称未交付的报告、评估或 GIF。
