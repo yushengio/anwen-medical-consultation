@@ -177,3 +177,10 @@
 - 验收：`pytest test/inquiry/test_graph_scenarios.py test/test_fakes.py -q` 25 passed；`pytest -m "not integration" -q` 100 passed / 9 deselected；`ruff check src scripts test` 通过；完整 `pytest test/inquiry test/test_fakes.py -q` 87 passed（402 秒，真实 DashScope e2e 通过）。
 - 环境：首次完整命令 7 failed / 80 passed，包含当时的四个耗尽失败、缺 Milvus 索引、缺演示患者及 e2e 写入失败。现有数据库 revision 为仓库不存在的 `24a6b7ecd98f`，未改写它；新建独立 `tiangong_fix_validation` 库，运行 alembic upgrade head、init_postgres.py、seed_demo_data.py，建立 5998 条症状向量后重跑通过。后续数据库验收显式使用 `DB_NAME=tiangong_fix_validation`。
 - 未验证：无。与文档不一致：采用独立验证库保护现有数据库；T2 原已准备四条空症状响应，保持原数量。
+
+## FIX-3：适配器收纳查询逻辑，删除旧模块
+
+- Commit：本节所在 `FIX-3:` 提交；FIX-2 hash：`e3070c9`。
+- 红灯：新增适配器契约边界测试 2 failed，证明仍依赖平层旧查询模块；搬迁后通过。
+- 验收：Git Bash 运行两条需求指定的 git ls-files/grep 检查，无输出（grep 无匹配退出 1 属于预期）；首次 grep 命中旧 pyc，清除相应退役模块缓存后无输出。`pytest -m "not integration" -q` 102 passed / 9 deselected；`pytest -m integration test/inquiry/test_adapters.py test/inquiry/test_consultation_repo.py -q` 3 passed / 2 deselected；`ruff check src scripts test` 通过。
+- 未验证：无。与文档不一致：旧 save_consultation_record 已被适配器 create 完整替代，无引用，不保留重复实现；无引用的 get_pending_symptoms 一并移除。删除动作按本项明确要求执行。
