@@ -754,3 +754,18 @@ collected 147 items / 9 deselected / 138 selected
 | 从空的症状索引重新全量 Embedding | **未重复验证该破坏性前置场景**：现有 symptom_index 完整，按要求两次 bootstrap 正常复用 5998 条，真实向量查询和 Embedding 调用通过；未删除已有索引来强制重建。 |
 
 步骤 0～3、5、7、8 均通过；步骤 4 如实失败一项；步骤 6 的实际缺陷已测试、修复并真实复验通过。以上没有将失败记为“未运行”，也没有把旧结果当作本轮结果。
+
+## VERIFY-2：长期记忆重复历史与复合召回修复（2026-11-29）
+
+- 对应提交为 `VERIFY-2: 修复长期记忆重复写入与病史过敏史复合召回`，完整 hash 可用 `git log -1 --format=%H --grep="^VERIFY-2:"` 获取（本节随该提交保存，避免自引用 hash）。
+- 根因：同一复合查询的 Top-5 被重复过敏记录占据；秒级时间戳键同时存在重复写入膨胀和同秒不同事实覆盖。向量化整个 value 还把 timestamp 纳入排序。
+- 实现：用户命名空间内以 NFKC/空白规范化正文的 SHA-256 作稳定键，Milvus 原生 upsert，避免先删后插的空窗；只对正文向量化，元数据仍完整保存。病史与过敏史的明确复合查询分两路召回（每路候选 20 条），交替选取并按规范化正文去重，最终最多 5 条。单主题继续使用原始查询。去掉业务工具打印健康正文，补充未检索到记录时的回答边界。
+- 兼容范围：旧键和旧向量继续可读，未做历史清洗或重建。相同含义的不同措辞仍可能保留多条，不做医学语义合并或冲突自动裁决；分路召回仍是向量相关性检索，没有类别标签过滤或完整召回保证。本次只覆盖明确提及病史/疾病与过敏的复合意图，其他主题仍按原查询检索。
+- 测试隔离：真实跨会话用随机用户，两个会话共享用户，断言同时包含新冠与樱桃过敏；fixture 在 finally 中只删除本次随机用户的记忆和两个会话。保留工具调用轨迹，便于区分写入、检索与生成问题。
+- 先运行 `python -m pytest test/test_memory_tools.py test/test_memory_embedding.py -q`，原代码 **4 failed**，分别暴露复合漏召回、时间键覆盖/重复、不同事实覆盖和 timestamp 参与 embedding。修复后同命令加 `-p no:cacheprovider` **4 passed**。
+- 实际运行 `python -m ruff check src scripts test` → **All checks passed**；`python -m pytest -m "not integration" -p no:cacheprovider -q` → **142 passed, 9 deselected**。均使用 tiangong 环境 Python。关闭 pytest cache 是因为旧缓存目录写权限警告，不影响断言。
+- 真实验收通过现有临时 `run.py` 环境包装器执行，DB_NAME=tiangong_v2，未修改 .env。首次在沙箱内读取包装器遇到 Permission denied，随后通过授权的提升执行。首次真实 `test_agent_store` **失败**，回答未检索到记录，见 [首次失败日志](verification/2026-11-29/memory-fix-integration.log)。加入测试侧工具轨迹后，原样复验 **1 passed**，两次 save_memory 与 search_memory 均有证据，见 [带轨迹日志](verification/2026-11-29/memory-fix-integration-trace.log)。首次失败没有工具轨迹，其具体成因尚未确认。
+- 为检查刚写入的可见性，独立随机命名空间执行三次真实写入/立即检索，并与 Strong 查询比较，三次均为 1/1，最后删除各次自己的 probe 记录，见 [探针日志](verification/2026-11-29/memory-consistency-probe.log)。没有据此断言首次失败已定位或杜绝偶发性。
+- 对原失败用户 2244 执行只读复合检索，结果同时包含新冠和樱桃过敏，检索前后全部 key/value 相等，记录数保持 33，见 [旧数据复验](verification/2026-11-29/memory-fix-legacy.log)。
+- 随后对三个不同随机用户连续执行 `run.py -m pytest test/test_supervisor_agent.py::test_agent_store -q -s -p no:cacheprovider`，每轮 **1 passed**，耗时 47.76s、45.64s、50.32s，见 [第 1 轮](verification/2026-11-29/memory-fix-repeat-1.log)、[第 2 轮](verification/2026-11-29/memory-fix-repeat-2.log)、[第 3 轮](verification/2026-11-29/memory-fix-repeat-3.log)。仍有 UserContext 的 PydanticSerializationUnexpectedValue 警告，未在本次记忆修复中扩展处理。四次带轨迹的成功复验不消除首次无轨迹失败的未确认成因。
+- 与需求的关系：P2 文档将长期记忆完整建设安排在 P4，本轮按用户明确授权修复现有工具的缺陷，不扩展问诊图直接读取记忆，不修改 docs/requirements/。本轮未重新执行其他 8 项真实集成测试，也未执行 GitHub 托管 CI 或空症状索引重建。

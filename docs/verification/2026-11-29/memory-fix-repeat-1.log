@@ -1,0 +1,41 @@
+验证配置：DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+[工具] save_memory: 已记住：张三有新冠病史
+
+[写入] 回复：你好，张三！我已经为您记下了新冠病史。
+
+请问今天有什么我可以帮您的吗？无论是身体不舒服需要问诊、解读检查报告，还是咨询用药和疾病知识，都可以随时告诉我。
+[工具] save_memory: 已记住：张三有新冠病史
+[工具] save_memory: 已记住：张三对樱桃过敏
+
+[写入] 回复：好的，我已经为您记录了对樱桃过敏的信息。这在以后的就诊和用药咨询中都会作为重要参考，帮助您避免接触过敏原。
+
+请问还有其他需要补充的健康信息（比如其他过敏史、慢性病史或长期用药情况），或者今天有什么具体的健康问题需要我帮您解答吗？
+[工具] search_memory: 相关历史记忆：
+- 张三有新冠病史
+- 张三对樱桃过敏
+[检索] 回复：根据您的长期记忆记录，目前保存的信息如下：
+
+**病史：**
+- 有新冠病史
+
+**过敏史：**
+- 对樱桃过敏
+
+---
+
+以上是目前系统中记录的相关信息。如果您还有其他病史或过敏史需要补充（如慢性病、手术史、其他药物/食物过敏等），可以告诉我，我会帮您保存，方便以后就诊时参考。
+.
+============================== warnings summary ===============================
+test/test_supervisor_agent.py::test_agent_store
+test/test_supervisor_agent.py::test_agent_store
+  D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...e9252', patient_id=None), input_type=UserContext])
+    return self.__pydantic_serializer__.to_python(
+
+test/test_supervisor_agent.py::test_agent_store
+  D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...d728b', patient_id=None), input_type=UserContext])
+    return self.__pydantic_serializer__.to_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 3 warnings in 47.76s

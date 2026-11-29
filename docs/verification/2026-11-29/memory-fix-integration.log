@@ -1,0 +1,68 @@
+验证配置：DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+
+[写入] 回复：您好，张三！我已经记下了您的新冠病史。请问今天有什么我可以帮您的吗？无论是身体不适需要问诊、解读检查报告，还是咨询用药和医学知识，都可以随时告诉我。
+
+[写入] 回复：好的，张三，我已经将您对樱桃过敏的信息记录下来了。以后在为您提供用药或健康建议时，我们会特别注意这一点。请问今天还有什么我可以帮您的吗？
+[检索] 回复：根据我的记忆检索，**本次未检索到您的病史和过敏史相关记录**。
+
+这可能是因为您之前没有在对话中提到过这些信息，或者相关记录尚未保存。
+
+如果您有重要的病史或过敏史信息，欢迎告诉我，我会帮您保存到长期记忆中，方便以后为您提供更精准的医疗服务。例如：
+
+- **过敏史**：如"我对青霉素过敏"、"海鲜过敏"等
+- **慢性病史**：如"我有高血压"、"糖尿病史5年"等
+- **手术史**：如"去年做过阑尾切除手术"等
+- **长期用药**：如"我一直在服用降压药"等
+
+您可以随时告诉我，我会妥善记录！
+F
+================================== FAILURES ===================================
+______________________________ test_agent_store _______________________________
+
+memory_identity = ('memory-test-b7b304c4e7784ea3b8b3310706d3b828', ('a5f6256d', 'e27d729d'))
+
+    async def test_agent_store(memory_identity):
+        """验证长期记忆：跨会话记忆
+        第一个 session 写入病史 → 第二个全新 session 能检索到
+        """
+        # ── 第一轮：用新会话写入病史 ──────────────────────────────────────────
+        user_id, (session_1, session_2) = memory_identity
+        resp1 = await chat_endpoint(user_id, session_1, "你好，我叫张三，有新冠病史")
+        print(f"\n[写入] 回复：{resp1}")
+
+
+        resp1 = await chat_endpoint(user_id, session_1, "我对樱桃过敏")
+        print(f"\n[写入] 回复：{resp1}")
+
+
+        # ── 第二轮：换一个全新会话，查询病史（跨会话长期记忆） ───────────────
+        # session_2 与 session_1 不同，短期记忆里没有上文。
+        resp2 = await chat_endpoint(user_id, session_2, "我有什么病史和过敏史？")
+        print(f"[检索] 回复：{resp2}")
+
+>       assert "新冠" in resp2, f"长期记忆应能跨会话检索到新冠病史，实际回复：{resp2}"
+E       AssertionError: 长期记忆应能跨会话检索到新冠病史，实际回复：根据我的记忆检索，**本次未检索到您的病史和过敏史相关记录**。
+E
+E         这可能是因为您之前没有在对话中提到过这些信息，或者相关记录尚未保存。
+E
+E         如果您有重要的病史或过敏史信息，欢迎告诉我，我会帮您保存到长期记忆中，方便以后为您提供更精准的医疗服务。例如：
+E
+E         - **过敏史**：如"我对青霉素过敏"、"海鲜过敏"等
+E         - **慢性病史**：如"我有高血压"、"糖尿病史5年"等
+E         - **手术史**：如"去年做过阑尾切除手术"等
+E         - **长期用药**：如"我一直在服用降压药"等
+E
+E         您可以随时告诉我，我会妥善记录！
+E       assert '新冠' in '根据我的记忆检索，**本次未检索到您的病史和过敏史相关记录**。\n\n这可能是因为您之前没有在对话中提到过这些信息，或者相关记录尚未保存。\n\n如果您有重要的病史或过敏史信息，欢迎告诉我，我会帮您保存到长期记忆中，方便以后为您提供...对青霉素过敏"、"海鲜过敏"等\n- **慢性病史**：如"我有高血压"、"糖尿病史5年"等\n- **手术史**：如"去年做过阑尾切除手术"等\n- **长期用药**：如"我一直在服用降压药"等\n\n您可以随时告诉我，我会妥善记录！'
+
+test\test_supervisor_agent.py:108: AssertionError
+============================== warnings summary ===============================
+test/test_supervisor_agent.py::test_agent_store
+  D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...d729d', patient_id=None), input_type=UserContext])
+    return self.__pydantic_serializer__.to_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED test/test_supervisor_agent.py::test_agent_store - AssertionError: 长期...
+1 failed, 1 warning in 20.76s

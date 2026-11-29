@@ -155,15 +155,12 @@ class MilvusStore(BaseStore):
             self._collection.delete(expr)
             return
 
-        # 将 value 序列化为文本用于生成向量
+        # 正文用于向量化，时间等元数据完整保留但不参与语义排序。
         text_for_embed = json.dumps(value, ensure_ascii=False)
-        embedding = await self._aembed_text(text_for_embed)
-
-        # 先删除旧记录（upsert 语义）
-        self._collection.delete(f'id == "{doc_id}"')
+        embedding = await self._aembed_text(value.get("content", text_for_embed))
 
         # 插入新记录
-        self._collection.insert([{
+        await asyncio.to_thread(self._collection.upsert, [{
             "id": doc_id,
             "namespace": self._ns_to_str(namespace),
             "key": key,
@@ -171,7 +168,7 @@ class MilvusStore(BaseStore):
             "embedding": embedding,
             "created_at": time.time(),
         }])
-        self._collection.flush()
+        await asyncio.to_thread(self._collection.flush)
 
     async def _aget(
         self,

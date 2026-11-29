@@ -15,6 +15,9 @@ async def chat_endpoint(user_id: str, session_id: str, message: str) -> str:
         config={"configurable": {"thread_id": f"{user_id}:{session_id}"}},
         context=UserContext(user_id=user_id, session_id=session_id),
     )
+    for entry in result["messages"]:
+        if getattr(entry, "type", "") == "tool":
+            print(f"[工具] {entry.name}: {entry.content}")
     return result["messages"][-1].content
 
 
@@ -69,23 +72,41 @@ def new_session() -> str:
     return uuid.uuid4().hex[:8]
 
 
-async def test_agent_store():
+@pytest.fixture
+async def memory_identity():
+    """仅清理本次测试随机用户的记忆和会话。"""
+    user_id = f"memory-test-{uuid.uuid4().hex}"
+    sessions = (new_session(), new_session())
+    try:
+        yield user_id, sessions
+    finally:
+        agent = await get_supervisor_agent()
+        namespace = ("users", user_id, "memories")
+        items = await agent.store.asearch(namespace, limit=1000)
+        for item in items:
+            await agent.store.adelete(namespace, item.key)
+        for session in sessions:
+            await agent.checkpointer.adelete_thread(f"{user_id}:{session}")
+
+
+async def test_agent_store(memory_identity):
     """验证长期记忆：跨会话记忆
     第一个 session 写入病史 → 第二个全新 session 能检索到
     """
     # ── 第一轮：用新会话写入病史 ──────────────────────────────────────────
-    session_1 = new_session()
-    resp1 = await chat_endpoint("2244", session_1, "你好，我叫张三，有新冠病史")
+    user_id, (session_1, session_2) = memory_identity
+    resp1 = await chat_endpoint(user_id, session_1, "你好，我叫张三，有新冠病史")
     print(f"\n[写入] 回复：{resp1}")
 
 
-    resp1 = await chat_endpoint("2244", session_1, "我对樱桃过敏")
+    resp1 = await chat_endpoint(user_id, session_1, "我对樱桃过敏")
     print(f"\n[写入] 回复：{resp1}")
 
 
     # ── 第二轮：换一个全新会话，查询病史（跨会话长期记忆） ───────────────
-    session_2 = new_session()  # 与 session_1 不同，短期记忆里没有上文
-    resp2 = await chat_endpoint("2244", session_2, "我有什么病史和过敏史？")
+    # session_2 与 session_1 不同，短期记忆里没有上文。
+    resp2 = await chat_endpoint(user_id, session_2, "我有什么病史和过敏史？")
     print(f"[检索] 回复：{resp2}")
 
     assert "新冠" in resp2, f"长期记忆应能跨会话检索到新冠病史，实际回复：{resp2}"
+    assert "樱桃" in resp2 and "过敏" in resp2, f"应同时回忆过敏史，实际回复：{resp2}"

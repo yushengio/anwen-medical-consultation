@@ -1,0 +1,4 @@
+验证配置：DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+即时读写 0 默认搜索 1 Strong读取 1
+即时读写 1 默认搜索 1 Strong读取 1
+即时读写 2 默认搜索 1 Strong读取 1

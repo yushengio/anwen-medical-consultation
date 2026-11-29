@@ -1,0 +1,8 @@
+验证配置：DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+旧用户只读检索通过，原记录数量保持 33
+相关历史记忆：
+- 用户张三,有新冠(COVID-19)病史
+- 用户张三对樱桃过敏
+- 张三有新冠病史
+- 张三对樱桃过敏
+- 用户张三有新冠病史。
