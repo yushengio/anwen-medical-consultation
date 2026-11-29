@@ -117,32 +117,32 @@ async def health_deps(milvus_alias: str = Depends(get_milvus_dependency)):
         async with engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
     except Exception as e:
-        result["dependencies"]["postgres"] = {"ok": False, "error": str(e)}
+        result["dependencies"]["postgres"] = {"ok": False, "error": type(e).__name__}
 
     try:
         redis_client = await get_redis_client()
         await redis_client.ping()
     except Exception as e:
-        result["dependencies"]["redis"] = {"ok": False, "error": str(e)}
+        result["dependencies"]["redis"] = {"ok": False, "error": type(e).__name__}
 
     try:
         minio_client = get_minio_client()
         minio_client.bucket_exists(settings.MINIO_BUCKET)
     except Exception as e:
-        result["dependencies"]["minio"] = {"ok": False, "error": str(e)}
+        result["dependencies"]["minio"] = {"ok": False, "error": type(e).__name__}
 
     try:
         if not milvus_alias:
             raise RuntimeError("milvus alias is empty")
         check_milvus_health()
     except Exception as e:
-        result["dependencies"]["milvus"] = {"ok": False, "error": str(e)}
+        result["dependencies"]["milvus"] = {"ok": False, "error": type(e).__name__}
 
     try:
         neo4j_driver = get_neo4j_driver()
         await neo4j_driver.verify_connectivity()
     except Exception as e:
-        result["dependencies"]["neo4j"] = {"ok": False, "error": str(e)}
+        result["dependencies"]["neo4j"] = {"ok": False, "error": type(e).__name__}
 
     if any(not item["ok"] for item in result["dependencies"].values()):
         result["status"] = "degraded"

@@ -226,3 +226,10 @@
 - 红灯：两个场景 2 failed（退出仍 pending_booking；急症创建第二条）；修复后 2 passed，记录数始终为 1，状态和紧急程度正确。
 - 验收：`pytest test/inquiry/test_booking_interruptions.py -q` 2 passed；`pytest -m "not integration" -q` 120 passed / 9 deselected；`ruff check src scripts test` 通过。Protocol、PostgreSQL 及内存仓库同步增加可选 urgency_level；未改变原测试断言。
 - 未验证：无本项额外外部验收要求。与文档不一致：无；等待挂号但原 ID 为空时不新建记录，符合“不新建”要求。
+
+## FIX-10：知识路由和依赖健康检查错误脱敏
+
+- Commit：本节所在 `FIX-10:` 提交；FIX-9 hash：`658e72e`。
+- 红灯：9 failed，两个知识路由的初始化/操作异常及五种依赖异常均复现；修复后 9 passed，异常原文不进入响应。
+- 验收：`pytest test/api/test_error_privacy.py -q` 9 passed；`pytest -m "not integration" -q` 129 passed / 9 deselected；`ruff check src scripts test` 通过。
+- 未验证：无本项外部验收。与文档不一致：无；把 _get_deps 初始化纳入同一异常处理边界，知识路由固定 500，health/deps 仅保留异常类型名。

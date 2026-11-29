@@ -100,22 +100,23 @@ async def delete_document(doc_name: str):
     """按文档名删除知识库中的所有分块。"""
     import hashlib
     doc_id = hashlib.md5(doc_name.encode()).hexdigest()[:16]
-    _, milvus_client = _get_deps()
     try:
+        _, milvus_client = _get_deps()
         milvus_client.delete(
             collection_name=COLLECTION_NAME,
             filter=f'doc_id == "{doc_id}"',
         )
         return {"message": f"文档 '{doc_name}' 已删除"}
     except Exception as e:
-        raise HTTPException(500, f"删除失败: {e}")
+        logger.exception("知识文档删除失败：{}", e)
+        raise HTTPException(500, "服务暂时不可用，请稍后再试") from None
 
 
 @router.get("/docs")
 async def list_documents():
     """列出知识库中所有文档（按 doc_id 去重）。"""
-    _, milvus_client = _get_deps()
     try:
+        _, milvus_client = _get_deps()
         ensure_knowledge_collection(milvus_client)
         results = milvus_client.query(
             collection_name=COLLECTION_NAME,
@@ -129,7 +130,8 @@ async def list_documents():
         ]
         return {"documents": docs, "total": len(docs)}
     except Exception as e:
-        raise HTTPException(500, f"查询失败: {e}")
+        logger.exception("知识文档查询失败：{}", e)
+        raise HTTPException(500, "服务暂时不可用，请稍后再试") from None
 
 
 # ── 反馈闭环 ─────────────────────────────────────────────────────────────
