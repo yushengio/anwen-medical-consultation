@@ -1,0 +1,77 @@
+{
+  "target": "verify_symptom_empty_db6ed4bb554447adaa2a67dffc4da1db",
+  "source_commit": "8aa5985",
+  "status": "passed",
+  "original_before": {
+    "count": 5998,
+    "data_sha256": "fa204ecc3e04091bb43bc0aa57295f172e6984b2c35f7992bcd9f465e6d59638",
+    "indexes": [
+      {
+        "metric_type": "COSINE",
+        "index_type": "IVF_FLAT",
+        "params": {
+          "nlist": 128
+        }
+      }
+    ]
+  },
+  "source_symptoms": 5998,
+  "embedding_model": "qwen3.7-text-embedding",
+  "dimension": 1024,
+  "first_seconds": 184.48,
+  "first_embedding": {
+    "factory_calls": 1,
+    "batches": 300,
+    "texts": 5998
+  },
+  "first_snapshot": {
+    "count": 5998,
+    "data_sha256": "0caeb8fc6545704557cc4b894d9a3137068b4cacfaa266f4729d6d1269e45c0b",
+    "indexes": [
+      {
+        "metric_type": "COSINE",
+        "index_type": "IVF_FLAT",
+        "params": {
+          "nlist": 128
+        }
+      }
+    ]
+  },
+  "second_seconds": 0.47,
+  "second_snapshot": {
+    "count": 5998,
+    "data_sha256": "0caeb8fc6545704557cc4b894d9a3137068b4cacfaa266f4729d6d1269e45c0b",
+    "indexes": [
+      {
+        "metric_type": "COSINE",
+        "index_type": "IVF_FLAT",
+        "params": {
+          "nlist": 128
+        }
+      }
+    ]
+  },
+  "second_embedding_texts": 0,
+  "retrieval": {
+    "mapped": {
+      "头痛": "头痛",
+      "发烧": "发烧"
+    },
+    "unmatched": []
+  },
+  "temporary_collection_removed": true,
+  "original_after": {
+    "count": 5998,
+    "data_sha256": "fa204ecc3e04091bb43bc0aa57295f172e6984b2c35f7992bcd9f465e6d59638",
+    "indexes": [
+      {
+        "metric_type": "COSINE",
+        "index_type": "IVF_FLAT",
+        "params": {
+          "nlist": 128
+        }
+      }
+    ]
+  },
+  "original_unchanged": true
+}

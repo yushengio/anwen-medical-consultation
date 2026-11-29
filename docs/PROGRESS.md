@@ -787,3 +787,29 @@ collected 147 items / 9 deselected / 138 selected
 - [GitHub 实际运行 46263011677](https://github.com/yushengio/tiangong-agent/actions/runs/46263011677) 的 head_sha 为 `19474d84cc1fb42dd455588ec85e427cc474d506`，最终 **completed / success**。通过 GitHub REST API 核对运行、作业、各步骤并下载原始日志，摘录及元数据保存在 [github-ci.json](verification/2026-11-29/github-ci.json)。认证凭据只用于请求，未输出、未保存到文件，下载签名日志地址时未转发认证头。
 - GitHub Ubuntu runner 实际安装开发依赖，Python **3.13.18**。`ruff check src scripts test` → **All checks passed!**；`pytest -m "not integration"` → **142 passed, 9 deselected in 3.67s**。所有工作流步骤均 success。
 - 本节补齐此前“最新 GitHub 托管 CI 未验证”项，历史记录中的未验证表述保留为当时状态。本次仅提交进度记录及 CI 证据，并继续推送确认最终分支的运行状态。真实集成测试不在现有 CI 工作流范围内，未向 GitHub 上传本机 API Key 或 .env。本轮未修改业务代码、工作流或需求文档。
+
+## VERIFY-5：隔离验证从空构建症状向量索引（2026-11-29）
+
+- 对应提交为 `VERIFY-5: 验证隔离空集合全量向量构建和重复运行`，hash 可用 `git log -1 --format=%H --grep="^VERIFY-5:"` 获取。
+- 用户授权用独立临时集合补验空索引构建，并询问项目是否可进入验收。本次业务代码基线 `8aa5985a23a72363759bfbe84c92d9a7e6a87794`；仅添加验收脚本、证据和本节记录。
+- 实际执行 `V -u docs/verification/2026-11-29/fresh_symptom_index.py`，进程退出 **0**。V 仍为先前使用的 tiangong 环境 run.py 包装器，DB_NAME=tiangong_v2，未更改 .env。脚本见 [fresh_symptom_index.py](verification/2026-11-29/fresh_symptom_index.py)，完整输出见 [fresh-symptom-index.log](verification/2026-11-29/fresh-symptom-index.log)，机器可读断言结果见 [fresh_symptom_index.json](verification/2026-11-29/fresh_symptom_index.json)。
+- 隔离方式：先确认 UUID 集合 `verify_symptom_empty_db6ed4bb554447adaa2a67dffc4da1db` 不存在，仅在验证进程将原初始化模块的 COLLECTION_NAME 和 MILVUS_ALIAS 切换到该集合与专用连接别名。原 build_symptom_index、建索引逻辑、Neo4j 查询和 get_embeddings 工厂继续实际运行。Embedding 包装仅累计真实调用数量并校验返回数量/维度，没有替换服务返回值。原脚本没有目标集合 CLI 参数，因此采用运行时隔离目标，不修改需求或生产配置。
+- 原集合、Neo4j 症状名和 tiangong_v2.symptoms 的完整名称集合相等，均 **5998**。首次临时集合从空创建 Schema 及 COSINE/IVF_FLAT 索引（nlist=128），真实使用 `qwen3.7-text-embedding`，**300 批、5998 条、1024 维**全部断言通过，耗时 **184.48 秒**。
+- 第二次运行原初始化函数，已有 **5998**、待新增 **0**，Embedding 工厂及文本调用均没有新增，耗时 **0.47 秒**；临时集合两次的全部 id/name/embedding 及索引参数摘要一致。真实 MilvusSymptomIndex 适配器在临时集合、阈值 0.85 上将“头痛”映射到“头痛”、“发烧”映射到“发烧”，unmatched 为空。
+- finally 中只删除本轮创建的 UUID 临时集合，并确认已不存在。原 symptom_index 的全部 id/name/embedding 哈希前后均为 `fa204ecc3e04091bb43bc0aa57295f172e6984b2c35f7992bcd9f465e6d59638`，索引参数和数量也相同。未停止/重启/重建任何容器，未清理长期记忆或旧 PostgreSQL。原 .env SHA-256 仍为 `224F9D88F82C668A526C4BF0259C0A09F8592AFB07A0E27B8672A9A8B5CF735D`。
+- `python -m ruff check docs/verification/2026-11-29/fresh_symptom_index.py` → **All checks passed!**。本次从空验证针对症状索引，使用现有 Neo4j 和已验证的 tiangong_v2 数据源，没有声称在本轮重新创建整套 Docker 中间件或从空运行完整 bootstrap。
+- 最终 `python -m ruff check src scripts test docs/verification/2026-11-29/fresh_symptom_index.py` → **All checks passed!**；`python -m pytest -m "not integration" -p no:cacheprovider -q` → **142 passed, 9 deselected in 7.39s**。其他真实集成场景沿用此前实际记录，本轮未重复运行全套 integration。
+
+### 当前阶段交付与验收边界
+
+| 项目 | 最新状态 |
+|---|---|
+| P0～P2 的 18 项实现、FIX-1～12 和真实问诊修复 | 已有提交及逐项验收记录，可提交正式审查 |
+| 重复过敏记录挤掉病史 | VERIFY-2 已修复，原 33 条历史保持原样且可召回两类记录 |
+| 长期记忆曾出现一次空回复 | 仍未归因；后续多轮实际通过不等于稳定性完全验收，保留已知问题 |
+| 不同措辞的同一事实去重 | 尚未实现语义合并，属于长期记忆当前限制；P4 完整记忆建设尚未进入详细实施 |
+| GitHub 托管 CI | 已通过；记录提交 8aa5985 的 [实际运行 46263325307](https://github.com/yushengio/tiangong-agent/actions/runs/46263325307) 也 completed/success |
+| 空症状索引全量构建和重复运行 | 本节已实际通过，原集合保持原样 |
+| 整个路线图 P3～P7 | 未完成，仍按需求总览后续分阶段细化和实施 |
+
+因此，本轮补验证可以收尾，P0～P2 智慧问诊 MVP 可以进入正式阶段验收；不将本次补验等同于 P0～P7 整个项目已经完成，也不把未归因的长期记忆失败记为已解决。按需求 README，正式审查仍需逐条对照需求和实现记录结论。
