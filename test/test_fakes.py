@@ -1,3 +1,4 @@
+import pytest
 from pydantic import BaseModel
 
 from test.fakes import FakeChatModel
@@ -37,3 +38,14 @@ async def test_fake_chat_model_reports_exhausted_queue_prompt():
         assert "this prompt has no queued response" in str(exc)
     else:
         raise AssertionError("空响应队列必须报错")
+
+
+async def test_assert_exhausted_reports_remaining_count():
+    model = FakeChatModel(["first", "second"])
+    with pytest.raises(AssertionError, match="2"):
+        model.assert_exhausted()
+    await model.ainvoke("consume one")
+    with pytest.raises(AssertionError, match="1"):
+        model.assert_exhausted()
+    await model.ainvoke("consume two")
+    model.assert_exhausted()

@@ -168,3 +168,12 @@
 - 过程：一次完整套件命令因 cmd 引号解析失败（未运行测试），一次 Bash 被环境解析成 WSL、找不到 Python；改用 PowerShell 直接调用 tiangong 的 python.exe 后正常运行。LLM 失败和第二次不明确的处理原已存在，保持不变。
 - 未验证：无本项外部环境验收。
 - 与文档不一致：无；“帮我挂号”按验收表明确纳入同意整句。用户已有的需求文件修改不纳入提交。
+
+## FIX-2：第四条消息先提取，模拟响应耗尽检查
+
+- Commit：本节所在 `FIX-2:` 提交；FIX-1 hash：`390c0b6`。
+- 红灯：场景+假模型测试 3 failed / 22 passed，T2b 错误 END；补上耗尽方法后 T2 明确剩余 1 个响应。追加耗尽检查后 T8/T11/T13/T18 暴露响应准备问题。
+- 处理：T11/T18 原来用 12/10 个 AnswerParse 代替解析与口语化的交替调用，实际只需三轮解析和两轮口语化，改为准确脚本；T13 未收敛，不应预置结论，改为下一次口语化响应；T8 保留首轮响应哨兵和零调用断言，故不检查 fast 队列耗尽。没有修改任何原断言。
+- 验收：`pytest test/inquiry/test_graph_scenarios.py test/test_fakes.py -q` 25 passed；`pytest -m "not integration" -q` 100 passed / 9 deselected；`ruff check src scripts test` 通过；完整 `pytest test/inquiry test/test_fakes.py -q` 87 passed（402 秒，真实 DashScope e2e 通过）。
+- 环境：首次完整命令 7 failed / 80 passed，包含当时的四个耗尽失败、缺 Milvus 索引、缺演示患者及 e2e 写入失败。现有数据库 revision 为仓库不存在的 `24a6b7ecd98f`，未改写它；新建独立 `tiangong_fix_validation` 库，运行 alembic upgrade head、init_postgres.py、seed_demo_data.py，建立 5998 条症状向量后重跑通过。后续数据库验收显式使用 `DB_NAME=tiangong_fix_validation`。
+- 未验证：无。与文档不一致：采用独立验证库保护现有数据库；T2 原已准备四条空症状响应，保持原数量。

@@ -98,6 +98,17 @@ def make_deps(responses=(), max_rounds=10, strong_responses=(), first_emergency=
     )
 
 
+def denial_responses():
+    # 小图谱共有三轮追问；解析回答与症状口语化交替发生，不能用一长队 AnswerParse 代替。
+    return [
+        AnswerParse(),
+        HumanizedSymptoms(symptoms=["畏光", "肌肉酸痛", "腹泻"]),
+        AnswerParse(),
+        HumanizedSymptoms(symptoms=["腹痛", "咳嗽", "恶心"]),
+        AnswerParse(),
+    ]
+
+
 def new_state(patient_id=None):
     return InquiryState(phase=InquiryPhase.NEW, user_id="u-001", session_id="s-001",
                         patient_context=PatientContext(patient_id=patient_id))
@@ -111,6 +122,8 @@ async def test_t1_vague_first_message_enters_clarify_and_counts_prompt():
     assert state.phase is InquiryPhase.CLARIFY
     assert state.round == 1
     assert "具体" in state.messages[-1].content
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t2_four_vague_messages_end_after_three_clarifications_without_record():
@@ -125,6 +138,25 @@ async def test_t2_four_vague_messages_end_after_three_clarifications_without_rec
     assert "建议您直接到医院" in state.messages[-1].content
     assert deps.consultation_repo.records == {}
 
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
+
+
+async def test_t2b_fourth_message_with_symptoms_continues_to_questions():
+    deps = make_deps([
+        *[SymptomsOutput(symptoms=[])] * 3,
+        SymptomsOutput(symptoms=["头痛", "发热"]),
+        HumanizedSymptoms(symptoms=["乏力", "咽痛", "流涕"]),
+    ])
+    state = new_state()
+    for message in ("不舒服", "还是不舒服", "说不清", "哦对了我头疼发烧"):
+        state = await run_inquiry_turn(state, message, deps)
+    assert state.phase is InquiryPhase.SYMPTOM_CONFIRM
+    assert state.confirmed_symptoms == ["头痛", "发热"]
+    assert state.round == 4
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
+
 
 async def test_t3_headache_and_fever_asks_at_most_three_discriminating_symptoms():
     deps = make_deps([
@@ -138,6 +170,8 @@ async def test_t3_headache_and_fever_asks_at_most_three_discriminating_symptoms(
     assert len(state.pending_ask_symptoms) <= 3
     assert state.pending_ask_symptoms == ["乏力", "咽痛", "流涕"]
     assert all(symptom not in state.pending_ask_symptoms for symptom in ("发热", "头痛"))
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def _reach_booking(responses=None, strong_responses=None):
@@ -166,6 +200,8 @@ async def test_t4_converges_with_fixed_pending_booking_conclusion_and_record():
     assert record["status"] == "pending_booking"
     assert state.candidate_diseases[0].name == "感冒"
     assert state.candidate_diseases[0].base_confidence == pytest.approx(0.8)
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t5_agreement_books_deterministically_and_updates_record():
@@ -177,6 +213,8 @@ async def test_t5_agreement_books_deterministically_and_updates_record():
     assert "APT12345678" in state.messages[-1].content
     assert "模拟挂号" in state.messages[-1].content
     assert next(iter(deps.consultation_repo.records.values()))["status"] == "booked"
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t6_decline_updates_record_without_booking():
@@ -187,6 +225,8 @@ async def test_t6_decline_updates_record_without_booking():
     assert state.phase is InquiryPhase.END
     assert "您可以随时回来预约" in state.messages[-1].content
     assert next(iter(deps.consultation_repo.records.values()))["status"] == "declined"
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t7_unclear_booking_is_reasked_once_then_declined():
@@ -205,6 +245,8 @@ async def test_t7_unclear_booking_is_reasked_once_then_declined():
     state = await run_inquiry_turn(state, "我还没想好", deps)
     assert state.phase is InquiryPhase.END
     assert next(iter(deps.consultation_repo.records.values()))["status"] == "declined"
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t8_initial_emergency_saves_emergency_record_without_llm():
@@ -218,6 +260,8 @@ async def test_t8_initial_emergency_saves_emergency_record_without_llm():
     assert record["status"] == "emergency"
     assert record["data"].urgency_level == "emergency"
     assert deps.llm_fast.inputs == []
+    # 规则急症必须零模型调用；保留预置的首轮急症响应作为禁止模型调用的哨兵。
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_first_turn_structured_emergency_check_can_escalate_without_keyword():
@@ -228,6 +272,8 @@ async def test_first_turn_structured_emergency_check_can_escalate_without_keywor
     assert state.phase is InquiryPhase.END
     assert "120" in state.messages[-1].content
     assert next(iter(deps.consultation_repo.records.values()))["status"] == "emergency"
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t9_emergency_keyword_is_checked_on_later_turns():
@@ -244,6 +290,8 @@ async def test_t9_emergency_keyword_is_checked_on_later_turns():
     assert state.phase is InquiryPhase.END
     assert "120" in state.messages[-1].content
     assert next(reversed(deps.consultation_repo.records.values()))["status"] == "emergency"
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t10_exit_clears_phase_without_writing_record():
@@ -258,11 +306,13 @@ async def test_t10_exit_clears_phase_without_writing_record():
     assert state.phase is InquiryPhase.END
     assert "已结束本次问诊" in state.messages[-1].content
     assert deps.consultation_repo.records == {}
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t11_denials_force_conclusion_when_no_more_questions_remain():
     responses = [SymptomsOutput(symptoms=["头痛", "发热"]), HumanizedSymptoms(symptoms=["乏力", "咽痛", "流涕"])]
-    responses.extend([AnswerParse()] * 12)
+    responses.extend(denial_responses())
     deps = make_deps(responses, strong_responses=[BriefExplanation(explanation="")])
     state = await run_inquiry_turn(new_state(), "头痛发热", deps)
     seen = []
@@ -275,6 +325,8 @@ async def test_t11_denials_force_conclusion_when_no_more_questions_remain():
     assert state.round <= 10
     assert "信息有限" in state.messages[-1].content
     assert len(seen) == len(set(seen))
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t11b_max_rounds_force_conclusion_on_next_turn():
@@ -290,6 +342,8 @@ async def test_t11b_max_rounds_force_conclusion_on_next_turn():
     assert state.phase is InquiryPhase.AWAIT_BOOKING
     assert state.round <= 2
     assert "信息有限" in state.messages[-1].content
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t12_unmatched_symptom_ends_with_no_match_record():
@@ -300,6 +354,8 @@ async def test_t12_unmatched_symptom_ends_with_no_match_record():
     assert state.phase is InquiryPhase.END
     assert "无法在知识库中找到匹配" in state.messages[-1].content
     assert next(iter(deps.consultation_repo.records.values()))["status"] == "no_match"
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t13_extra_symptom_from_answer_is_added_to_confirmed():
@@ -307,9 +363,12 @@ async def test_t13_extra_symptom_from_answer_is_added_to_confirmed():
         SymptomsOutput(symptoms=["头痛", "发热"]),
         HumanizedSymptoms(symptoms=["乏力", "咽痛", "流涕"]),
         AnswerParse(confirmed=["咽痛"], new_symptoms=["腹泻"]),
-    ])
+        HumanizedSymptoms(symptoms=["畏光", "肌肉酸痛", "腹痛"]),
+    ], strong_responses=[])
 
     assert "腹泻" in state.confirmed_symptoms
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t14_parse_error_does_not_interrupt_and_marks_pending_unsure():
@@ -325,6 +384,8 @@ async def test_t14_parse_error_does_not_interrupt_and_marks_pending_unsure():
     assert state.phase is InquiryPhase.SYMPTOM_CONFIRM
     assert set(state.unsure_symptoms) == set(pending)
     assert not set(state.pending_ask_symptoms) & set(pending)
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t15_medical_history_adds_point_fifteen_to_disease_confidence():
@@ -338,6 +399,8 @@ async def test_t15_medical_history_adds_point_fifteen_to_disease_confidence():
 
     migraine = next(item for item in state.candidate_diseases if item.name == "偏头痛")
     assert migraine.confidence == pytest.approx(migraine.base_confidence + 0.15, abs=0.0001)
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t16_long_term_memory_is_separated_before_symptom_extraction():
@@ -353,6 +416,8 @@ async def test_t16_long_term_memory_is_separated_before_symptom_extraction():
     assert "长期记忆" not in str(prompt)
     migraine = next(item for item in state.candidate_diseases if item.name == "偏头痛")
     assert migraine.confidence >= migraine.base_confidence + 0.1
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t17_explanation_failure_keeps_fixed_conclusion():
@@ -362,11 +427,13 @@ async def test_t17_explanation_failure_keeps_fixed_conclusion():
     assert "感冒" in state.messages[-1].content
     assert "不能作为诊断依据" in state.messages[-1].content
     assert "简要说明" not in state.messages[-1].content
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()
 
 
 async def test_t18_same_symptom_is_never_asked_twice():
     responses = [SymptomsOutput(symptoms=["头痛", "发热"]), HumanizedSymptoms(symptoms=["a", "b", "c"])]
-    responses.extend([AnswerParse()] * 10)
+    responses.extend(denial_responses())
     deps = make_deps(responses, strong_responses=[BriefExplanation(explanation="")])
     state = await run_inquiry_turn(new_state(), "头痛发热", deps)
     asked = list(state.asked_symptoms)
@@ -376,3 +443,5 @@ async def test_t18_same_symptom_is_never_asked_twice():
         state = await run_inquiry_turn(state, "都没有", deps)
         asked.extend(symptom for symptom in state.asked_symptoms if symptom not in asked)
     assert len(asked) == len(set(asked))
+    deps.llm_fast.assert_exhausted()
+    deps.llm_strong.assert_exhausted()

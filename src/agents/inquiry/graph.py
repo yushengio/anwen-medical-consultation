@@ -374,10 +374,6 @@ async def _process_turn(state: InquiryState, deps) -> dict:
                 "patient_id": state.patient_context.patient_id,
             })
         state.patient_context.long_term_memories.extend(long_term_memories)
-        if state.clarify_streak >= 3:
-            state.phase = InquiryPhase.END
-            state.messages.append(AIMessage(content=CLARIFY_EXHAUSTED_MESSAGE))
-            return state.model_dump()
         try:
             extracted = await deps.llm_fast.with_structured_output(SymptomsOutput).ainvoke(
                 [SystemMessage(content=f"从用户消息提取并标准化医学症状，无症状返回空列表：{clean_message}")]
@@ -394,6 +390,10 @@ async def _process_turn(state: InquiryState, deps) -> dict:
         if unmatched_only:
             state.phase = InquiryPhase.NEW
             return await _finish_with_candidates(state, deps, [])
+        if state.clarify_streak >= 3:
+            state.phase = InquiryPhase.END
+            state.messages.append(AIMessage(content=CLARIFY_EXHAUSTED_MESSAGE))
+            return state.model_dump()
         state.clarify_streak += 1
         state.phase = InquiryPhase.CLARIFY
         state.round += 1

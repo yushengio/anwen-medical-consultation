@@ -35,6 +35,10 @@ class FakeChatModel(BaseChatModel):
     def inputs(self) -> list[Any]:
         return self._inputs
 
+    def assert_exhausted(self) -> None:
+        if self._responses:
+            raise AssertionError(f"FakeChatModel 剩余未消费响应：{len(self._responses)}")
+
     @property
     def _llm_type(self) -> str:
         return "fake-chat-model"
