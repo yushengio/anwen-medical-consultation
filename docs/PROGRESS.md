@@ -184,3 +184,10 @@
 - 红灯：新增适配器契约边界测试 2 failed，证明仍依赖平层旧查询模块；搬迁后通过。
 - 验收：Git Bash 运行两条需求指定的 git ls-files/grep 检查，无输出（grep 无匹配退出 1 属于预期）；首次 grep 命中旧 pyc，清除相应退役模块缓存后无输出。`pytest -m "not integration" -q` 102 passed / 9 deselected；`pytest -m integration test/inquiry/test_adapters.py test/inquiry/test_consultation_repo.py -q` 3 passed / 2 deselected；`ruff check src scripts test` 通过。
 - 未验证：无。与文档不一致：旧 save_consultation_record 已被适配器 create 完整替代，无引用，不保留重复实现；无引用的 get_pending_symptoms 一并移除。删除动作按本项明确要求执行。
+
+## FIX-4：删除标准化死代码并集中提示词
+
+- Commit：本节所在 `FIX-4:` 提交；FIX-3 hash：`e8a3c50`。
+- 红灯：六个集中提示词输入测试 6 failed；搬迁后逐字核对通过。只保留 SymptomsOutput，删除其余未使用的标准化函数、旧提示词和导入。
+- 验收：`pytest -m "not integration" -q` 108 passed / 9 deselected；`ruff check src scripts test` 通过（首次导入顺序错误已修）；Git Bash 执行需求 grep 无输出（清理重建前的旧标准化 pyc）。
+- 未验证：无本项额外外部验收。与文档不一致：无，保留原结构化模型模块路径，所有运行中提示词文字保持不变。

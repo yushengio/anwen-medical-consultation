@@ -8,6 +8,7 @@ from langgraph.graph import END, StateGraph
 from loguru import logger
 from pydantic import BaseModel, Field
 
+from src.agents.inquiry import prompts
 from src.agents.inquiry.messages import (
     BOOKING_DECLINED,
     BOOKING_REASK,
@@ -172,7 +173,7 @@ async def _finish_with_candidates(state: InquiryState, deps, candidates: list[Ca
     if questions and state.round < deps.settings.INQUIRY_MAX_ROUNDS:
         try:
             rendered = await deps.llm_fast.with_structured_output(HumanizedSymptoms).ainvoke(
-                [SystemMessage(content=f"把这些症状改成患者容易理解的简短说法，保持一一对应：{questions}")]
+                [SystemMessage(content=prompts.humanization_prompt(questions))]
             )
             humanized = rendered.symptoms
             if len(humanized) != len(questions):
@@ -206,10 +207,7 @@ async def _conclude(state: InquiryState, deps) -> dict:
     explanation = ""
     try:
         response = await deps.llm_strong.with_structured_output(BriefExplanation).ainvoke(
-            [SystemMessage(content=(
-                f"用不超过150字解释症状为何建议就诊{department}。不给用药建议，不用确诊或就是等确定措辞。"
-                f"症状={state.confirmed_symptoms}，候选疾病={top.name}"
-            ))]
+            [SystemMessage(content=prompts.explanation_prompt(department, state.confirmed_symptoms, top.name))]
         )
         explanation = response.explanation[:150]
     except Exception as exc:
@@ -265,7 +263,7 @@ async def _handle_booking(state: InquiryState, message: str, deps) -> dict:
     if intent is BookingIntent.UNCLEAR:
         try:
             parsed = await deps.llm_fast.with_structured_output(BookingDecision).ainvoke(
-                [SystemMessage(content=f"判断用户是否同意挂号，只返回 yes/no/unclear：{message}")]
+                [SystemMessage(content=prompts.booking_prompt(message))]
             )
             intent = BookingIntent(parsed.intent)
         except Exception:
@@ -321,7 +319,7 @@ async def _process_turn(state: InquiryState, deps) -> dict:
     if state.phase is InquiryPhase.NEW:
         try:
             emergency_result = await deps.llm_fast.with_structured_output(EmergencyCheck).ainvoke(
-                [SystemMessage(content=f"判断以下症状描述是否属于急症。只判断是否需立即急诊，不做诊断：{clean_message}")]
+                [SystemMessage(content=prompts.emergency_prompt(clean_message))]
             )
             if emergency_result.is_emergency:
                 state.result = InquiryResult(
@@ -345,7 +343,7 @@ async def _process_turn(state: InquiryState, deps) -> dict:
         unmatched_only = False
         try:
             parsed = await deps.llm_fast.with_structured_output(AnswerParse).ainvoke(
-                [SystemMessage(content=f"本轮询问症状={state.pending_ask_symptoms}。解析用户回答：{message}")]
+                [SystemMessage(content=prompts.answer_prompt(state.pending_ask_symptoms, message))]
             )
             allowed = set(state.pending_ask_symptoms)
             confirmed = [name for name in parsed.confirmed if name in allowed]
@@ -376,7 +374,7 @@ async def _process_turn(state: InquiryState, deps) -> dict:
         state.patient_context.long_term_memories.extend(long_term_memories)
         try:
             extracted = await deps.llm_fast.with_structured_output(SymptomsOutput).ainvoke(
-                [SystemMessage(content=f"从用户消息提取并标准化医学症状，无症状返回空列表：{clean_message}")]
+                [SystemMessage(content=prompts.extraction_prompt(clean_message))]
             )
             symptom_names = [name.strip() for name in extracted.symptoms if name.strip()]
         except Exception:
