@@ -254,3 +254,11 @@
 - 原断言保护：对修复前 `5826e4d` 的全部测试 AST 核对，216 条原有 assert 均原样保留；T1～T18 和 T2b 全绿。对 FIX-12 开始前的 `b89b821` 同样核查，已有 assert 不变；只新增测试或调整依赖替身。
 - 未验证：无要求中的验收遗漏。原数据库版本不匹配及原长期记忆污染未在原数据上修复，属于保护现有数据的环境差异，验收使用独立数据库/集合。完整套件存在 5 条上游 Pydantic context 序列化 warning，未改上下文/长期记忆业务来消除警告。
 - 与文档不一致：上述环境隔离、最终审查在 FIX-12 提交内补齐 FIX-10 初始化边界；其余按清单执行，不涉及鉴权、patient_id 校验、知识库重构或需求文件改动。
+
+## VERIFY-1：真实模糊描述被错误当作具体未知症状
+
+- 本次补验证对话 B 首次失败：真实 DashScope 将“不舒服”提取成“不适”，流程直接 no_match / END，round=0，无法输入后续三条。
+- 先新增 `test/inquiry/test_vague_symptoms.py`，`pytest test/inquiry/test_vague_symptoms.py -q` 实际 5 failed（期望 CLARIFY，实际 END）；在症状提取后仅过滤“不适、不舒服、身体不适、全身不适、难受”五个泛化词，其余具体但未知症状仍走原无匹配路径，不修改提示词或既有断言。
+- 修复后 5 passed；`pytest -m "not integration" -q` 138 passed / 9 deselected；`ruff check src scripts test` All checks passed。
+- 真实重跑 `scripts/demo_inquiry.py --patient-id 2`（自动输入原脚本，真实模型/存储）：CLARIFY round=1 → CLARIFY round=2 → CLARIFY round=3 → SYMPTOM_CONFIRM round=4；确认“发烧、头痛”，没有记录写入或提前结束。完整输出在末尾补验证第 6 步保留。
+- Commit：本节所在 `VERIFY-1:` 提交。环境：独立数据库 tiangong_v2，所有端口和凭据只通过进程环境变量传入，未修改 .env。

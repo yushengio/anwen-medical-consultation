@@ -77,6 +77,9 @@ SAFE_SYMPTOM_WORDING = {
     "畏光": "怕光",
 }
 
+# 这些泛化描述缺少部位、性质等具体症状，模型返回它们时仍应继续澄清。
+NON_SPECIFIC_SYMPTOMS = {"不适", "不舒服", "身体不适", "全身不适", "难受"}
+
 
 def _last_user_message(messages: Iterable[BaseMessage]) -> str:
     return next((str(message.content) for message in reversed(list(messages)) if isinstance(message, HumanMessage)), "")
@@ -225,7 +228,8 @@ async def extract_symptoms(state: InquiryGraphState, deps) -> dict:
         response = await deps.llm_fast.with_structured_output(SymptomsOutput).ainvoke(
             [SystemMessage(content=prompts.extraction_prompt(message))]
         )
-        names = [name.strip() for name in response.symptoms if name.strip()]
+        names = [name.strip() for name in response.symptoms
+                 if name.strip() and name.strip() not in NON_SPECIFIC_SYMPTOMS]
     except Exception:
         names = []
     normalized, unmatched = await _normalize_new_symptoms(state, names, deps)
