@@ -268,12 +268,18 @@ async def _handle_booking(state: InquiryState, message: str, deps) -> dict:
             intent = BookingIntent(parsed.intent)
         except Exception:
             intent = BookingIntent.UNCLEAR
+    if (intent in (BookingIntent.YES, BookingIntent.NO) or state.booking_reask >= 1) and state.consultation_id is None:
+        if state.result:
+            state.consultation_id = await _save_terminal_record(
+                state, deps, status="pending_booking", urgency=state.result.urgency_level
+            )
+        if state.consultation_id is None:
+            logger.warning("挂号确认无法补建问诊记录 | session={}", state.session_id)
     if intent is BookingIntent.YES and state.result:
         appointment: Appointment = await deps.appointment_service.book(state.result)
         appointment_data = appointment.__dict__
-        await deps.consultation_repo.update_status(
-            state.consultation_id or 0, "booked", appointment_data
-        )
+        if state.consultation_id is not None:
+            await deps.consultation_repo.update_status(state.consultation_id, "booked", appointment_data)
         reply = (
             f"已为您成功预约挂号！\n预约号：{appointment.appointment_id}\n"
             f"就诊科室：{appointment.department}\n就诊医生：{appointment.doctor_name}\n"
@@ -283,7 +289,8 @@ async def _handle_booking(state: InquiryState, message: str, deps) -> dict:
         )
         state.phase = InquiryPhase.END
     elif intent is BookingIntent.NO or state.booking_reask >= 1:
-        await deps.consultation_repo.update_status(state.consultation_id or 0, "declined")
+        if state.consultation_id is not None:
+            await deps.consultation_repo.update_status(state.consultation_id, "declined")
         reply = BOOKING_DECLINED
         state.phase = InquiryPhase.END
     else:

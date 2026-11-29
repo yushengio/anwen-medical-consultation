@@ -198,3 +198,10 @@
 - 红灯：独立抽样测试 1 failed；实现纯规划函数后通过，固定种子重复规划一致。
 - 验收：独立验证库连续运行两次 `python scripts/seed_demo_data.py`，均 203 患者 / 2000 seed 问诊；SQL 紧急程度 normal=1640、urgent=260、emergency=100，总数 2000，急症互为充要的反例数 0；booked/declined 都包含 normal 和 urgent。`pytest -m "not integration" -q` 109 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 未验证：无。与文档不一致：独立抽样按紧急状态的必需约束，在非急症集合中分别打乱两列；日期仍沿用原脚本相对当前时间，固定种子保证状态/紧急程度计划一致。
+
+## FIX-6：挂号时补建丢失记录
+
+- Commit：本节所在 `FIX-6:` 提交；FIX-5 hash：`664a44c`。
+- 红灯：新增成功/拒绝/持续创建失败三场景全部失败，均暴露 update_status(0)；修复后 3 passed。补建 pending_booking 后才更新；补建失败只记 warning，用户仍收到挂号结果。
+- 验收：`pytest test/inquiry/test_booking_recovery.py -q` 3 passed；`pytest -m "not integration" -q` 112 passed / 9 deselected；`ruff check src scripts test` 通过。
+- 未验证：无本项外部验收。与文档不一致：无；同时覆盖拒绝时的补建要求。
