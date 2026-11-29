@@ -212,3 +212,10 @@
 - 红灯：工具依赖模型档位测试 2 failed（fast），修复后 2 passed；知识 Agent `_build_deps` 提供 GraphRAG/Cypher 生成依赖，改 strong；`create_knowledge_agent` 的普通回答/工具选择模型保持 fast；运营 Agent 及 SQL 工具依赖使用 strong。
 - 验收：`pytest test/test_worker_model_tiers.py -q` 2 passed；`pytest -m "not integration" -q` 114 passed / 9 deselected；`ruff check src scripts test` 通过；Git Bash 指定 get_chat_model grep 确认各档位。
 - 未验证：无本项真实模型验收要求。与文档不一致：无，按说明仅修改知识 Agent 的 GraphRAG 模型实例。
+
+## FIX-8：同会话 Redis 并发锁
+
+- Commit：本节所在 `FIX-8:` 提交；FIX-7 hash：`ea63d18`。
+- 红灯：锁接口/过期测试 2 failed；两个并发场景均因第二条错误进入执行而超时失败。修复后四项通过，覆盖 start=True、保持 Redis 状态、异常释放、60 秒 TTL 和过期重取、旧 token 不可删除新锁。
+- 验收：`pytest test/inquiry/test_concurrency.py -q` 4 passed；`pytest -m "not integration" -q` 118 passed / 9 deselected；`ruff check src scripts test` 通过。
+- 未验证：无需求规定的真实 Redis 验收。与文档不一致：使用 Redis WATCH/MULTI 事务原子比较 token 后删除（等价安全方案），避免比较与删除间的竞态；固定 EX 60。

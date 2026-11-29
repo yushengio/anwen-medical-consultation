@@ -34,6 +34,24 @@ class InquiryService:
     async def handle_turn(
         self, ctx: UserContext, message: str, *, start: bool = False
     ) -> InquiryTurnResult:
+        token = await self.store.acquire_lock(ctx)
+        if token is None:
+            state = await self.store.load(ctx)
+            if state is None:
+                state = InquiryState(user_id=ctx.user_id, session_id=ctx.session_id,
+                                     patient_context=PatientContext(patient_id=ctx.patient_id))
+            return InquiryTurnResult(
+                "上一条消息还在处理中，请稍后再发送。", state.phase, state.round,
+                state.phase is InquiryPhase.END, state,
+            )
+        try:
+            return await self._handle_locked_turn(ctx, message, start=start)
+        finally:
+            await self.store.release_lock(ctx, token)
+
+    async def _handle_locked_turn(
+        self, ctx: UserContext, message: str, *, start: bool = False
+    ) -> InquiryTurnResult:
         if start:
             await self.store.clear(ctx)
             state = InquiryState(

@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from uuid import uuid4
 
 from langchain_core.messages import messages_from_dict, messages_to_dict
 from redis.asyncio import Redis
+from redis.exceptions import WatchError
 
 from src.agents.context import UserContext
 from src.agents.inquiry.state import InquiryState
@@ -40,3 +42,32 @@ class InquirySessionStore:
 
     async def is_active(self, ctx: UserContext) -> bool:
         return bool(await self.redis.exists(self.key(ctx)))
+
+    @staticmethod
+    def lock_key(ctx: UserContext) -> str:
+        return f"inquiry:lock:{ctx.user_id}:{ctx.session_id}"
+
+    async def acquire_lock(self, ctx: UserContext) -> str | None:
+        token = uuid4().hex
+        acquired = await self.redis.set(self.lock_key(ctx), token, nx=True, ex=60)
+        return token if acquired else None
+
+    async def release_lock(self, ctx: UserContext, token: str) -> None:
+        key = self.lock_key(ctx)
+        # WATCH 保证比较 token 和删除之间没有别的持有者替换锁。
+        async with self.redis.pipeline(transaction=True) as pipe:
+            while True:
+                try:
+                    await pipe.watch(key)
+                    value = await pipe.get(key)
+                    if isinstance(value, bytes):
+                        value = value.decode("utf-8")
+                    if value != token:
+                        await pipe.unwatch()
+                        return
+                    pipe.multi()
+                    pipe.delete(key)
+                    await pipe.execute()
+                    return
+                except WatchError:
+                    continue
