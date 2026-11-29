@@ -205,3 +205,10 @@
 - 红灯：新增成功/拒绝/持续创建失败三场景全部失败，均暴露 update_status(0)；修复后 3 passed。补建 pending_booking 后才更新；补建失败只记 warning，用户仍收到挂号结果。
 - 验收：`pytest test/inquiry/test_booking_recovery.py -q` 3 passed；`pytest -m "not integration" -q` 112 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 未验证：无本项外部验收。与文档不一致：无；同时覆盖拒绝时的补建要求。
+
+## FIX-7：GraphRAG 与 NL2SQL 使用 strong
+
+- Commit：本节所在 `FIX-7:` 提交；FIX-6 hash：`26cbd72`。
+- 红灯：工具依赖模型档位测试 2 failed（fast），修复后 2 passed；知识 Agent `_build_deps` 提供 GraphRAG/Cypher 生成依赖，改 strong；`create_knowledge_agent` 的普通回答/工具选择模型保持 fast；运营 Agent 及 SQL 工具依赖使用 strong。
+- 验收：`pytest test/test_worker_model_tiers.py -q` 2 passed；`pytest -m "not integration" -q` 114 passed / 9 deselected；`ruff check src scripts test` 通过；Git Bash 指定 get_chat_model grep 确认各档位。
+- 未验证：无本项真实模型验收要求。与文档不一致：无，按说明仅修改知识 Agent 的 GraphRAG 模型实例。

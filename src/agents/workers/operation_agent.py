@@ -36,7 +36,7 @@ OPERATION_SYSTEM_PROMPT = """你是天宫医疗的运营数据助手。
 
 
 def create_operation_agent(db_session=None):
-    llm = get_chat_model("fast", temperature=0.2)
+    llm = get_chat_model("strong", temperature=0.2)
     embedding_model = get_embeddings()
     neo4j_driver = get_neo4j_driver()
     get_milvus_client_alias()

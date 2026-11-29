@@ -56,7 +56,7 @@ KNOWLEDGE_SYSTEM_PROMPT = """你是天宫医疗的知识问答助手，面向医
 
 
 def _build_deps(db_session=None, user_id="anonymous", role="patient") -> KnowledgeDeps:
-    llm = get_chat_model("fast", temperature=0.3)
+    llm = get_chat_model("strong", temperature=0.3)
     embedding_model = get_embeddings()
     neo4j_driver = get_neo4j_driver()
     get_milvus_client_alias()
