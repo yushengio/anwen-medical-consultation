@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from enum import Enum
@@ -22,8 +24,14 @@ class BookingIntent(str, Enum):
     UNCLEAR = "unclear"
 
 
-REFUSAL_WORDS = ("不用", "不需要", "算了", "不挂", "先不")
-ACCEPTANCE_WORDS = ("需要", "好", "可以", "挂", "约", "是的", "要")
+REFUSAL_WORDS = (
+    "不用", "不需要", "不要", "不想", "不太想", "不挂", "不约", "不了", "算了",
+    "先不", "暂不", "没必要", "无需", "别", "不太好",
+)
+ACCEPTANCE_WORDS = (
+    "需要", "要", "好", "可以", "行", "是", "挂", "挂号", "预约", "约",
+    "帮我挂", "帮我挂号", "帮我预约", "需要预约", "现在就挂",
+)
 EXIT_WORDS = ("不问了", "结束问诊", "退出问诊", "结束本次问诊", "停止问诊")
 EMERGENCY_KEYWORDS = (
     "胸痛剧烈", "胸口剧痛", "喘不上气", "呼吸困难", "意识不清", "昏迷", "抽搐",
@@ -137,11 +145,14 @@ def select_question_symptoms(
 
 
 def booking_intent(message: str) -> BookingIntent:
-    if any(word in message for word in REFUSAL_WORDS):
+    text = "".join(char for char in message if not char.isspace() and not unicodedata.category(char).startswith("P"))
+    if (any(word in text for word in REFUSAL_WORDS)
+            or text == "不好意思" or re.search(r"不(?:要|想|挂|约|好|行|可以)", text)):
         return BookingIntent.NO
     if any(phrase in message for phrase in ("没想好", "还没决定", "再考虑", "想一想")):
         return BookingIntent.UNCLEAR
-    if any(word in message for word in ACCEPTANCE_WORDS):
+    compact = re.sub("[嗯啊吧呢的了]", "", text)
+    if re.fullmatch("(?:" + "|".join(ACCEPTANCE_WORDS) + ")+", compact):
         return BookingIntent.YES
     return BookingIntent.UNCLEAR
 

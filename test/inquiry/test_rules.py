@@ -91,6 +91,28 @@ def test_booking_intent_refusal_precedes_acceptance(message, expected):
     assert booking_intent(message) is expected
 
 
+@pytest.mark.parametrize("message", [
+    "不要挂号", "我不要", "不太想挂", "没必要", "不约了", "我觉得不太好", "不用了",
+    "暂时不需要了", "算了吧", "先不", "不好意思", "别帮我预约", "不可以", "不行",
+])
+def test_booking_refusals_are_never_accepted(message):
+    assert booking_intent(message) is BookingIntent.NO
+
+
+@pytest.mark.parametrize("message", [
+    "需要", "好的", "可以", "要", "是的", "帮我挂号", "好，现在就挂", "需要。", "嗯，好的",
+])
+def test_only_short_explicit_agreements_are_accepted(message):
+    assert booking_intent(message) is BookingIntent.YES
+
+
+@pytest.mark.parametrize("message", [
+    "嗯我想想", "还没想好", "再考虑一下", "这个挂号费多少", "好像应该先了解一下预约规则",
+])
+def test_questions_and_hesitation_require_clarification(message):
+    assert booking_intent(message) is BookingIntent.UNCLEAR
+
+
 def test_exit_and_emergency_keywords():
     assert contains_exit_word("我不问了")
     assert not contains_exit_word("还有点头疼")

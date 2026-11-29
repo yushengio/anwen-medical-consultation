@@ -160,3 +160,11 @@
 - 验收：平台标记测试先失败后通过（1 passed）；`pip install --dry-run -e ".[dev]"` 成功；`ruff check src scripts test` 通过；`pytest -m "not integration"` 通过（70 passed，9 deselected）。
 - 未验证：修复提交需推送至 GitHub 后，才能确认托管 CI 全步骤通过。
 - 与文档不一致：无。
+
+## FIX-1：拒绝优先的挂号意图
+
+- Commit：本节所在的 `FIX-1:` 提交（最终验收时补录 hash）。
+- 验收：`pytest test/inquiry/test_rules.py -q` 首次 12 failed / 38 passed；修复后 50 passed；`pytest -m "not integration" -q` 98 passed / 9 deselected；`ruff check src scripts test` 通过。
+- 过程：一次完整套件命令因 cmd 引号解析失败（未运行测试），一次 Bash 被环境解析成 WSL、找不到 Python；改用 PowerShell 直接调用 tiangong 的 python.exe 后正常运行。LLM 失败和第二次不明确的处理原已存在，保持不变。
+- 未验证：无本项外部环境验收。
+- 与文档不一致：无；“帮我挂号”按验收表明确纳入同意整句。用户已有的需求文件修改不纳入提交。
