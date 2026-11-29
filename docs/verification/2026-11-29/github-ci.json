@@ -1,0 +1,202 @@
+{
+  "id": 46263011677,
+  "head_sha": "19474d84cc1fb42dd455588ec85e427cc474d506",
+  "head_branch": "codex/verify-tiangong-20261129",
+  "event": "push",
+  "status": "completed",
+  "conclusion": "success",
+  "html_url": "https://github.com/yushengio/tiangong-agent/actions/runs/46263011677",
+  "created_at": "2026-11-29T12:34:46Z",
+  "updated_at": "2026-11-29T12:36:04Z",
+  "jobs": [
+    {
+      "name": "test",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_name": "GitHub Actions 1000000002",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-11-29T12:34:50Z",
+          "completed_at": "2026-11-29T12:34:51Z"
+        },
+        {
+          "name": "检出代码",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-11-29T12:34:51Z",
+          "completed_at": "2026-11-29T12:34:52Z"
+        },
+        {
+          "name": "设置 Python 3.13",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-11-29T12:34:52Z",
+          "completed_at": "2026-11-29T12:34:57Z"
+        },
+        {
+          "name": "安装开发依赖",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-11-29T12:34:57Z",
+          "completed_at": "2026-11-29T12:35:52Z"
+        },
+        {
+          "name": "Ruff 检查",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-11-29T12:35:52Z",
+          "completed_at": "2026-11-29T12:35:52Z"
+        },
+        {
+          "name": "离线单元测试",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-11-29T12:35:52Z",
+          "completed_at": "2026-11-29T12:36:01Z"
+        },
+        {
+          "name": "Post 设置 Python 3.13",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-11-29T12:36:01Z",
+          "completed_at": "2026-11-29T12:36:01Z"
+        },
+        {
+          "name": "Post 检出代码",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-11-29T12:36:01Z",
+          "completed_at": "2026-11-29T12:36:02Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-11-29T12:36:02Z",
+          "completed_at": "2026-11-29T12:36:02Z"
+        }
+      ]
+    }
+  ],
+  "output_excerpts": [
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:34:50.9240372Z ##[group]Operating System"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:34:50.9241162Z Ubuntu"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:34:50.9246041Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:34:54.5840736Z Cache hit for: setup-python-Linux-x64-26.04-Ubuntu-python-3.13.18-pip-823d922cdf0240a3e8faf90328e28d7d511c5d410489cf6eb81d3d82e3ac86ac"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:34:57.6349959Z Cache restored from key: setup-python-Linux-x64-26.04-Ubuntu-python-3.13.18-pip-823d922cdf0240a3e8faf90328e28d7d511c5d410489cf6eb81d3d82e3ac86ac"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:35:52.7412412Z ##[group]Run ruff check src scripts test"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:35:52.7412833Z \u001b[36;1mruff check src scripts test\u001b[0m"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:35:52.7731393Z All checks passed!"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:35:52.7770795Z ##[group]Run pytest -m \"not integration\""
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:35:52.7771173Z \u001b[36;1mpytest -m \"not integration\"\u001b[0m"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:35:59.0578550Z platform linux -- Python 3.13.18, pytest-9.0.2, pluggy-1.6.0"
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:36:01.2064398Z ====================== 142 passed, 9 deselected in 3.67s ======================="
+    },
+    {
+      "file": "0_test.txt",
+      "line": "2026-11-29T12:36:01.9680765Z Cache hit occurred on the primary key setup-python-Linux-x64-26.04-Ubuntu-python-3.13.18-pip-823d922cdf0240a3e8faf90328e28d7d511c5d410489cf6eb81d3d82e3ac86ac, not saving cache."
+    },
+    {
+      "file": "test/1_Set up job.txt",
+      "line": "2026-11-29T12:34:50.9240350Z ##[group]Operating System"
+    },
+    {
+      "file": "test/1_Set up job.txt",
+      "line": "2026-11-29T12:34:50.9241157Z Ubuntu"
+    },
+    {
+      "file": "test/1_Set up job.txt",
+      "line": "2026-11-29T12:34:50.9245812Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md"
+    },
+    {
+      "file": "test/3_设置 Python 3.13.txt",
+      "line": "2026-11-29T12:34:54.5840692Z Cache hit for: setup-python-Linux-x64-26.04-Ubuntu-python-3.13.18-pip-823d922cdf0240a3e8faf90328e28d7d511c5d410489cf6eb81d3d82e3ac86ac"
+    },
+    {
+      "file": "test/3_设置 Python 3.13.txt",
+      "line": "2026-11-29T12:34:57.6349918Z Cache restored from key: setup-python-Linux-x64-26.04-Ubuntu-python-3.13.18-pip-823d922cdf0240a3e8faf90328e28d7d511c5d410489cf6eb81d3d82e3ac86ac"
+    },
+    {
+      "file": "test/5_Ruff 检查.txt",
+      "line": "2026-11-29T12:35:52.7412398Z ##[group]Run ruff check src scripts test"
+    },
+    {
+      "file": "test/5_Ruff 检查.txt",
+      "line": "2026-11-29T12:35:52.7412830Z \u001b[36;1mruff check src scripts test\u001b[0m"
+    },
+    {
+      "file": "test/5_Ruff 检查.txt",
+      "line": "2026-11-29T12:35:52.7731373Z All checks passed!"
+    },
+    {
+      "file": "test/6_离线单元测试.txt",
+      "line": "2026-11-29T12:35:52.7770781Z ##[group]Run pytest -m \"not integration\""
+    },
+    {
+      "file": "test/6_离线单元测试.txt",
+      "line": "2026-11-29T12:35:52.7771170Z \u001b[36;1mpytest -m \"not integration\"\u001b[0m"
+    },
+    {
+      "file": "test/6_离线单元测试.txt",
+      "line": "2026-11-29T12:35:59.0578540Z platform linux -- Python 3.13.18, pytest-9.0.2, pluggy-1.6.0"
+    },
+    {
+      "file": "test/6_离线单元测试.txt",
+      "line": "2026-11-29T12:36:01.2063864Z ====================== 142 passed, 9 deselected in 3.67s ======================="
+    },
+    {
+      "file": "test/11_Post 设置 Python 3.13.txt",
+      "line": "2026-11-29T12:36:01.9680720Z Cache hit occurred on the primary key setup-python-Linux-x64-26.04-Ubuntu-python-3.13.18-pip-823d922cdf0240a3e8faf90328e28d7d511c5d410489cf6eb81d3d82e3ac86ac, not saving cache."
+    }
+  ]
+}

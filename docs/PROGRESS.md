@@ -778,3 +778,12 @@ collected 147 items / 9 deselected / 138 selected
 - 结果：**六轮均通过**。每轮第一条输入后可见包含新冠病史的 save_memory 及数据库记录，第二条输入后可见樱桃过敏的 save_memory 及数据库记录，换会话后存在 search_memory 调用，工具结果和最终回答均包含两类信息。所有随机用户记忆和两个会话均在 finally 中清理，没有操作旧用户 2244。
 - 首次失败仍无法回溯归因，因为当时只保存了最终文字回复，未保存实际工具轨迹，测试 fixture 后续已清理当时的随机用户及会话。模型可能省略工具调用、生成时遗漏结果、或数据库可见性问题均不能仅凭那份记录确认。本轮六次成功也不能证明首次故障消失。验收应理解为“复合召回缺陷已有回归及真实验证，曾出现一次未归因的端到端失败”，不能理解为长期记忆链路稳定性已完全验证。
 - 不同措辞仍可能重复属于已知实现边界：SHA-256 依据规范化文字，不依据医学事实标识。分路召回已解决该批旧数据中跨类别挤占，但每个类别内部不同措辞仍可能占据多个结果。当前没有结构化事实抽取、语义等价判断、版本/否定冲突管理，本轮未以相似度阈值自动合并医疗事实。
+
+## VERIFY-4：GitHub 托管 CI 实际运行（2026-11-29）
+
+- 对应提交为 `VERIFY-4: 记录 GitHub 托管 CI 验收通过`，hash 可通过 `git log -1 --format=%H --grep="^VERIFY-4:"` 获取。
+- 用户本轮明确要求开始此项，授权推送验证分支，替代此前“不推送”的限制。先检查工作区干净、远程只保留 github；逐个检查待推送的 16 个提交均未跟踪 .env，且未发现 `sk-` 开头的疑似真实密钥。
+- 实际执行 `git push -u github HEAD:refs/heads/codex/verify-tiangong-20261129`，成功创建同名远程分支。现有 `.github/workflows/ci.yml` 的 push 事件触发托管 CI。
+- [GitHub 实际运行 46263011677](https://github.com/yushengio/tiangong-agent/actions/runs/46263011677) 的 head_sha 为 `19474d84cc1fb42dd455588ec85e427cc474d506`，最终 **completed / success**。通过 GitHub REST API 核对运行、作业、各步骤并下载原始日志，摘录及元数据保存在 [github-ci.json](verification/2026-11-29/github-ci.json)。认证凭据只用于请求，未输出、未保存到文件，下载签名日志地址时未转发认证头。
+- GitHub Ubuntu runner 实际安装开发依赖，Python **3.13.18**。`ruff check src scripts test` → **All checks passed!**；`pytest -m "not integration"` → **142 passed, 9 deselected in 3.67s**。所有工作流步骤均 success。
+- 本节补齐此前“最新 GitHub 托管 CI 未验证”项，历史记录中的未验证表述保留为当时状态。本次仅提交进度记录及 CI 证据，并继续推送确认最终分支的运行状态。真实集成测试不在现有 CI 工作流范围内，未向 GitHub 上传本机 API Key 或 .env。本轮未修改业务代码、工作流或需求文档。
