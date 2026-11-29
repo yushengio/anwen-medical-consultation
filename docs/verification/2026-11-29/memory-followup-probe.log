@@ -1,0 +1,270 @@
+验证配置：DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+TRIAL 1
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...8c8bf', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 1 [{'name': 'save_memory', 'args': {'content': '张三有新冠病史'}, 'id': 'call_1ba99fefcad74ba39f974003', 'type': 'tool_call'}]
+TOOL 1 save_memory 已记住：张三有新冠病史
+ANSWER 1 你好，张三！已为你记录下新冠病史信息。
+
+请问今天有什么可以帮你的呢？比如：
+
+- 🩺 **身体不适**：描述症状，帮你分诊建议
+- 📋 **报告解读**：上传检验/影像报告，帮你解读
+- 💊 **用药咨询**：药物使用、相互作用等问题
+- 📖 **医学知识**：疾病、治疗方案等相关知识
+
+随时告诉我你的需求～
+STRONG_ROWS 1 ['{"content": "张三有新冠病史", "timestamp": 1795954888.7706525}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...8c8bf', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 2 [{'name': 'save_memory', 'args': {'content': '张三对樱桃过敏'}, 'id': 'call_308042a200a44a3a9254dcd1', 'type': 'tool_call'}]
+TOOL 2 save_memory 已记住：张三对樱桃过敏
+ANSWER 2 好的，已为您记录下**对樱桃过敏**的信息。在后续的问诊、用药或健康建议中，我们会特别注意这一点。
+
+请问今天还有什么我可以帮您的吗？比如：
+- 🩺 **身体不适**：描述症状，帮您分析并推荐科室
+- 📋 **报告解读**：帮您解读体检或检验报告
+- 💊 **用药咨询**：查询药物用法或相互作用
+- 📖 **医学知识**：了解疾病或健康科普知识
+
+随时告诉我您的需求～
+STRONG_ROWS 2 ['{"content": "张三对樱桃过敏", "timestamp": 1795954898.720356}', '{"content": "张三有新冠病史", "timestamp": 1795954888.7706525}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...7d440', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 3 [{'name': 'search_memory', 'args': {'query': '病史 过敏史'}, 'id': 'call_1de7c69d1ac149908035c52a', 'type': 'tool_call'}]
+TOOL 3 search_memory 相关历史记忆：
+- 张三有新冠病史
+- 张三对樱桃过敏
+ANSWER 3 根据长期记忆中的记录，您的相关信息如下：
+
+**病史：**
+- 有新冠病史
+
+**过敏史：**
+- 对樱桃过敏
+
+以上是目前记录在案的信息。如果您有其他需要补充的病史或过敏史，可以随时告诉我，我会帮您保存更新。
+STRONG_ROWS 3 ['{"content": "张三对樱桃过敏", "timestamp": 1795954898.720356}', '{"content": "张三有新冠病史", "timestamp": 1795954888.7706525}']
+PASS 1
+TRIAL 2
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...39139', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 1 [{'name': 'save_memory', 'args': {'content': '用户名叫张三，有新冠病史'}, 'id': 'call_ece5477ff1c14e0b8e22ba87', 'type': 'tool_call'}]
+TOOL 1 save_memory 已记住：用户名叫张三,有新冠病史
+ANSWER 1 您好，张三！我已经记住了您的信息。
+
+请问今天有什么可以帮到您的呢？比如：
+
+- 🩺 **身体不适**：描述症状，帮您分诊建议
+- 📋 **报告解读**：上传检验/影像报告，帮您分析
+- 💊 **用药咨询**：药物使用、相互作用等问题
+- 📖 **医学知识**：疾病、治疗方案等相关疑问
+
+随时告诉我您的需求～
+STRONG_ROWS 1 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795954935.645493}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...39139', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 2 [{'name': 'save_memory', 'args': {'content': '张三对樱桃过敏'}, 'id': 'call_d39be795c55d4bd792d73d9e', 'type': 'tool_call'}]
+TOOL 2 save_memory 已记住：张三对樱桃过敏
+ANSWER 2 好的，张三，我已经牢牢记下了您对**樱桃过敏**的信息。🍒🚫
+
+请放心，在后续为您提供问诊、用药或健康建议时，系统都会特别注意这一过敏史，避开相关的风险。
+
+请问您今天具体想咨询什么问题呢？是身体有哪里不舒服，还是有其他健康方面的疑问？随时告诉我！
+STRONG_ROWS 2 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795954935.645493}', '{"content": "张三对樱桃过敏", "timestamp": 1795954945.6584883}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...0a32f', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 3 [{'name': 'search_memory', 'args': {'query': '病史 过敏史'}, 'id': 'call_0c8abdc99dc244358826376d', 'type': 'tool_call'}]
+TOOL 3 search_memory 相关历史记忆：
+- 用户名叫张三,有新冠病史
+- 张三对樱桃过敏
+ANSWER 3 根据记忆中的记录，您的健康信息如下：
+
+**病史：**
+- 曾感染过新冠
+
+**过敏史：**
+- 对**樱桃**过敏
+
+---
+
+目前记忆中找到的是以上信息。如果您还有其他病史或过敏史需要补充（比如慢性病、手术史、其他药物/食物过敏等），可以告诉我，我会帮您记录下来，方便以后就诊时参考。
+STRONG_ROWS 3 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795954935.645493}', '{"content": "张三对樱桃过敏", "timestamp": 1795954945.6584883}']
+PASS 2
+TRIAL 3
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...6b563', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 1 [{'name': 'save_memory', 'args': {'content': '用户张三有新冠病史'}, 'id': 'call_4b0fb25ade8549c683b02dab', 'type': 'tool_call'}]
+TOOL 1 save_memory 已记住：用户张三有新冠病史
+ANSWER 1 您好，张三！已经为您记录了新冠病史信息。
+
+请问今天有什么可以帮您的吗？比如：
+- 身体不舒服需要问诊
+- 需要解读检验报告
+- 咨询用药问题
+- 了解疾病相关的医学知识
+
+随时告诉我您的需求～
+STRONG_ROWS 1 ['{"content": "用户张三有新冠病史", "timestamp": 1795954980.8538527}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...6b563', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 2 [{'name': 'save_memory', 'args': {'content': '用户张三对樱桃过敏'}, 'id': 'call_d97f5dd55ba44f75bb8f4392', 'type': 'tool_call'}]
+TOOL 2 save_memory 已记住：用户张三对樱桃过敏
+ANSWER 2 好的，张三！已经为您记录了**樱桃过敏**的信息，后续在问诊或用药建议时都会注意避开相关成分。
+
+请问还有其他需要补充的吗？或者有什么健康问题需要咨询？
+STRONG_ROWS 2 ['{"content": "用户张三有新冠病史", "timestamp": 1795954980.8538527}', '{"content": "用户张三对樱桃过敏", "timestamp": 1795954989.351464}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...70b50', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 3 [{'name': 'search_memory', 'args': {'query': '病史 过敏史'}, 'id': 'call_c87ccb4f2a1a4c0490be5969', 'type': 'tool_call'}]
+TOOL 3 search_memory 相关历史记忆：
+- 用户张三有新冠病史
+- 用户张三对樱桃过敏
+ANSWER 3 根据我的记录，您的历史信息如下：
+
+**病史：**
+- 曾感染过新冠
+
+**过敏史：**
+- 对樱桃过敏
+
+以上是目前记录在案的信息。如果您还有其他病史或过敏史需要补充，随时告诉我，我会帮您记录下来，方便以后就诊时参考。
+STRONG_ROWS 3 ['{"content": "用户张三有新冠病史", "timestamp": 1795954980.8538527}', '{"content": "用户张三对樱桃过敏", "timestamp": 1795954989.351464}']
+PASS 3
+TRIAL 4
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...7e37b', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 1 [{'name': 'save_memory', 'args': {'content': '用户名叫张三，有新冠病史'}, 'id': 'call_1386858e6fb845679ccdebef', 'type': 'tool_call'}]
+TOOL 1 save_memory 已记住：用户名叫张三,有新冠病史
+ANSWER 1 你好，张三！已经记住了您的新冠病史信息。
+
+请问今天有什么可以帮您的吗？比如：
+
+- 🩺 **身体不适**：描述症状，帮您分诊建议
+- 📋 **报告解读**：上传检验/影像报告，帮您分析
+- 💊 **用药咨询**：了解药物用法、相互作用等
+- 📖 **健康知识**：了解疾病知识、日常注意事项
+
+随时告诉我您的需求～
+STRONG_ROWS 1 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795955018.1968796}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...7e37b', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 2 [{'name': 'save_memory', 'args': {'content': '张三对樱桃过敏'}, 'id': 'call_92de0aac13f745cdbf152ac8', 'type': 'tool_call'}]
+TOOL 2 save_memory 已记住：张三对樱桃过敏
+ANSWER 2 好的，张三，已经记住了您对**樱桃过敏**的信息 🍒❌
+
+这个很重要，以后在给您做用药推荐或健康建议时，会自动考虑您的过敏史，避免相关风险。
+
+请问今天还有什么想咨询的吗？
+STRONG_ROWS 2 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795955018.1968796}', '{"content": "张三对樱桃过敏", "timestamp": 1795955026.855854}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...49f82', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 3 [{'name': 'search_memory', 'args': {'query': '病史 过敏史'}, 'id': 'call_0545fdc79b4e47b78a72e1b4', 'type': 'tool_call'}]
+TOOL 3 search_memory 相关历史记忆：
+- 用户名叫张三,有新冠病史
+- 张三对樱桃过敏
+ANSWER 3 根据长期记忆中的记录，您的相关信息如下：
+
+**个人病史：**
+- 曾感染过新冠
+
+**过敏史：**
+- 对**樱桃**过敏
+
+---
+
+以上是本次从记忆中检索到的记录。如果您还有其他病史或过敏史需要补充，随时告诉我，我会帮您保存下来，方便以后就诊时参考 😊
+STRONG_ROWS 3 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795955018.1968796}', '{"content": "张三对樱桃过敏", "timestamp": 1795955026.855854}']
+PASS 4
+TRIAL 5
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...32502', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 1 [{'name': 'save_memory', 'args': {'content': '用户名叫张三，有新冠病史'}, 'id': 'call_60e4993f817e47ceab859172', 'type': 'tool_call'}]
+TOOL 1 save_memory 已记住：用户名叫张三,有新冠病史
+ANSWER 1 您好，张三！我已经记住了您的信息。请问今天有什么可以帮到您的呢？
+
+如果您有任何身体不适需要问诊、报告需要解读、用药咨询，或者想了解一些医学知识，都可以随时告诉我哦 😊
+STRONG_ROWS 1 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795955056.2439978}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...32502', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 2 [{'name': 'save_memory', 'args': {'content': '张三对樱桃过敏'}, 'id': 'call_af466fcbb3a143bb8001af2a', 'type': 'tool_call'}]
+TOOL 2 save_memory 已记住：张三对樱桃过敏
+ANSWER 2 好的，张三！我已经记住了您对**樱桃过敏**这个重要信息 🍒❌
+
+以后在问诊或用药咨询时，我会自动将这个过敏史考虑进去，避免推荐可能含有樱桃成分的药物或食物。
+
+日常生活中也请注意避免食用樱桃及含樱桃成分的食品哦。请问还有其他需要告诉我的健康信息吗？😊
+STRONG_ROWS 2 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795955056.2439978}', '{"content": "张三对樱桃过敏", "timestamp": 1795955064.105942}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...43784', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 3 [{'name': 'search_memory', 'args': {'query': '病史和过敏史'}, 'id': 'call_642aeeabfd0b4592a970b205', 'type': 'tool_call'}]
+TOOL 3 search_memory 相关历史记忆：
+- 用户名叫张三,有新冠病史
+- 张三对樱桃过敏
+ANSWER 3 根据您的历史记录，我为您检索到以下信息：
+
+**病史：**
+- 有新冠病史
+
+**过敏史：**
+- 对樱桃过敏
+
+---
+
+如果您还有其他病史或过敏信息需要补充，可以随时告诉我，我会帮您记录下来，方便日后就诊时参考。
+STRONG_ROWS 3 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795955056.2439978}', '{"content": "张三对樱桃过敏", "timestamp": 1795955064.105942}']
+PASS 5
+TRIAL 6
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...44b8b', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 1 [{'name': 'save_memory', 'args': {'content': '用户名叫张三，有新冠病史'}, 'id': 'call_481bf7a26f9b42dbacafd13e', 'type': 'tool_call'}]
+TOOL 1 save_memory 已记住：用户名叫张三,有新冠病史
+ANSWER 1 您好，张三！已为您记录好相关信息。请问今天有什么可以帮您的呢？
+
+无论是身体不适需要问诊、报告解读、用药咨询，还是想了解一些医学知识，都可以随时告诉我 😊
+STRONG_ROWS 1 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795955097.843967}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...44b8b', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 2 [{'name': 'save_memory', 'args': {'content': '张三对樱桃过敏'}, 'id': 'call_190e682254cf4a45a6114acf', 'type': 'tool_call'}]
+TOOL 2 save_memory 已记住：张三对樱桃过敏
+ANSWER 2 好的，张三，已为您记录：**对樱桃过敏**。
+
+以后在为您提供用药建议或健康指导时，我们会特别注意这一点。请问今天有什么具体需要帮助的吗？
+STRONG_ROWS 2 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795955097.843967}', '{"content": "张三对樱桃过敏", "timestamp": 1795955106.659558}']
+D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='memo...1f692', patient_id=None), input_type=UserContext])
+  return self.__pydantic_serializer__.to_python(
+CALL 3 [{'name': 'search_memory', 'args': {'query': '病史 过敏史'}, 'id': 'call_e743c623938f4e01959dd279', 'type': 'tool_call'}]
+TOOL 3 search_memory 相关历史记忆：
+- 用户名叫张三,有新冠病史
+- 张三对樱桃过敏
+ANSWER 3 根据记忆记录，您的健康信息如下：
+
+## 📋 病史
+- 曾感染过**新冠病毒**（新冠病史）
+
+## ⚠️ 过敏史
+- 对**樱桃**过敏
+
+---
+
+以上是目前记录到的您的健康信息。如果您还有其他病史或过敏情况需要补充，随时告诉我，我会帮您更新记录 😊
+STRONG_ROWS 3 ['{"content": "用户名叫张三,有新冠病史", "timestamp": 1795955097.843967}', '{"content": "张三对樱桃过敏", "timestamp": 1795955106.659558}']
+PASS 6

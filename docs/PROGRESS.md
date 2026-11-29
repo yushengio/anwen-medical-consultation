@@ -769,3 +769,12 @@ collected 147 items / 9 deselected / 138 selected
 - 对原失败用户 2244 执行只读复合检索，结果同时包含新冠和樱桃过敏，检索前后全部 key/value 相等，记录数保持 33，见 [旧数据复验](verification/2026-11-29/memory-fix-legacy.log)。
 - 随后对三个不同随机用户连续执行 `run.py -m pytest test/test_supervisor_agent.py::test_agent_store -q -s -p no:cacheprovider`，每轮 **1 passed**，耗时 47.76s、45.64s、50.32s，见 [第 1 轮](verification/2026-11-29/memory-fix-repeat-1.log)、[第 2 轮](verification/2026-11-29/memory-fix-repeat-2.log)、[第 3 轮](verification/2026-11-29/memory-fix-repeat-3.log)。仍有 UserContext 的 PydanticSerializationUnexpectedValue 警告，未在本次记忆修复中扩展处理。四次带轨迹的成功复验不消除首次无轨迹失败的未确认成因。
 - 与需求的关系：P2 文档将长期记忆完整建设安排在 P4，本轮按用户明确授权修复现有工具的缺陷，不扩展问诊图直接读取记忆，不修改 docs/requirements/。本轮未重新执行其他 8 项真实集成测试，也未执行 GitHub 托管 CI 或空症状索引重建。
+
+## VERIFY-3：补查首次空回复（2026-11-29）
+
+- 对应提交为 `VERIFY-3: 记录首次空回复的逐层追踪结果`，hash 可通过 `git log -1 --format=%H --grep="^VERIFY-3:"` 获取。
+- 用户追问 VERIFY-2 的未确认失败与不同措辞去重限制。本轮继续系统化排查，未在根因未确认时更改业务代码或宣称首次失败已修复。
+- 实际通过 tiangong Python 和原临时 run.py 配置包装器执行逐层追踪探针，最多六次随机用户，每次三轮原始输入与 test_agent_store 一致。每轮记录当前输入之后的真实 tool_calls、ToolMessage、最终回答，以及 Milvus 强一致查询的 key/value_json。脚本命令保留于本次工具调用记录，输出见 [完整追踪](verification/2026-11-29/memory-followup-probe.log)。
+- 结果：**六轮均通过**。每轮第一条输入后可见包含新冠病史的 save_memory 及数据库记录，第二条输入后可见樱桃过敏的 save_memory 及数据库记录，换会话后存在 search_memory 调用，工具结果和最终回答均包含两类信息。所有随机用户记忆和两个会话均在 finally 中清理，没有操作旧用户 2244。
+- 首次失败仍无法回溯归因，因为当时只保存了最终文字回复，未保存实际工具轨迹，测试 fixture 后续已清理当时的随机用户及会话。模型可能省略工具调用、生成时遗漏结果、或数据库可见性问题均不能仅凭那份记录确认。本轮六次成功也不能证明首次故障消失。验收应理解为“复合召回缺陷已有回归及真实验证，曾出现一次未归因的端到端失败”，不能理解为长期记忆链路稳定性已完全验证。
+- 不同措辞仍可能重复属于已知实现边界：SHA-256 依据规范化文字，不依据医学事实标识。分路召回已解决该批旧数据中跨类别挤占，但每个类别内部不同措辞仍可能占据多个结果。当前没有结构化事实抽取、语义等价判断、版本/否定冲突管理，本轮未以相似度阈值自动合并医疗事实。
