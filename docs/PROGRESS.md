@@ -191,3 +191,10 @@
 - 红灯：六个集中提示词输入测试 6 failed；搬迁后逐字核对通过。只保留 SymptomsOutput，删除其余未使用的标准化函数、旧提示词和导入。
 - 验收：`pytest -m "not integration" -q` 108 passed / 9 deselected；`ruff check src scripts test` 通过（首次导入顺序错误已修）；Git Bash 执行需求 grep 无输出（清理重建前的旧标准化 pyc）。
 - 未验证：无本项额外外部验收。与文档不一致：无，保留原结构化模型模块路径，所有运行中提示词文字保持不变。
+
+## FIX-5：演示数据状态和紧急程度独立抽样
+
+- Commit：本节所在 `FIX-5:` 提交；FIX-4 hash：`11be414`。
+- 红灯：独立抽样测试 1 failed；实现纯规划函数后通过，固定种子重复规划一致。
+- 验收：独立验证库连续运行两次 `python scripts/seed_demo_data.py`，均 203 患者 / 2000 seed 问诊；SQL 紧急程度 normal=1640、urgent=260、emergency=100，总数 2000，急症互为充要的反例数 0；booked/declined 都包含 normal 和 urgent。`pytest -m "not integration" -q` 109 passed / 9 deselected；`ruff check src scripts test` 通过。
+- 未验证：无。与文档不一致：独立抽样按紧急状态的必需约束，在非急症集合中分别打乱两列；日期仍沿用原脚本相对当前时间，固定种子保证状态/紧急程度计划一致。

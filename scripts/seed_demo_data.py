@@ -31,6 +31,20 @@ def _recent_weekday(rng: random.Random, now: datetime) -> datetime:
             return value
 
 
+def plan_status_and_urgency(rng: random.Random, count: int) -> list[tuple[str, str]]:
+    """急症两字段绑定，其余记录独立打乱状态和紧急程度，保留精确配额。"""
+    emergency_count = count * 5 // 100
+    booked_count = count * 70 // 100
+    urgent_count = count * 13 // 100
+    statuses = ["booked"] * booked_count + ["declined"] * (count - emergency_count - booked_count)
+    urgencies = ["urgent"] * urgent_count + ["normal"] * (count - emergency_count - urgent_count)
+    rng.shuffle(statuses)
+    rng.shuffle(urgencies)
+    plan = list(zip(statuses, urgencies)) + [("emergency", "emergency")] * emergency_count
+    rng.shuffle(plan)
+    return plan
+
+
 def seed_demo_data() -> None:
     settings = get_settings()
     rng = random.Random(RANDOM_SEED)
@@ -92,8 +106,7 @@ def seed_demo_data() -> None:
             if not diseases:
                 raise RuntimeError("没有带真实科室的疾病数据，无法生成演示问诊")
 
-            status_urgencies = [("booked", "normal")] * 1400 + [("declined", "urgent")] * 500 + [("emergency", "emergency")] * 100
-            rng.shuffle(status_urgencies)
+            status_urgencies = plan_status_and_urgency(rng, 2000)
             consultations = []
             for index, (status, urgency) in enumerate(status_urgencies):
                 disease_id, diagnosis, department_id = rng.choice(diseases)
