@@ -70,9 +70,11 @@ class MemoryConsultationRepo:
         self.records[record_id] = {"data": record, "status": record.status, "appointment_info": None}
         return record_id
 
-    async def update_status(self, consultation_id, status, appointment_info=None, inquiry_result=None):
+    async def update_status(self, consultation_id, status, appointment_info=None, inquiry_result=None, urgency_level=None):
         self.records[consultation_id]["status"] = status
         self.records[consultation_id]["appointment_info"] = appointment_info
+        if urgency_level is not None:
+            self.records[consultation_id]["data"].urgency_level = urgency_level
 
 
 class MemoryAppointmentService:

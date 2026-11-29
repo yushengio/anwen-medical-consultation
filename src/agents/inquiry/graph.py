@@ -303,12 +303,15 @@ async def _handle_booking(state: InquiryState, message: str, deps) -> dict:
 async def _process_turn(state: InquiryState, deps) -> dict:
     message = _last_user_message(state.messages)
     if contains_exit_word(message):
+        if state.phase is InquiryPhase.AWAIT_BOOKING and state.consultation_id is not None:
+            await deps.consultation_repo.update_status(state.consultation_id, "declined")
         state.phase = InquiryPhase.END
         state.messages.append(AIMessage(content=EXIT_MESSAGE))
         return state.model_dump()
     clean_message, long_term_memories = split_long_term_memory(message)
     emergency = find_emergency_keyword(clean_message)
     if emergency:
+        awaiting_booking = state.phase is InquiryPhase.AWAIT_BOOKING
         state.result = InquiryResult(
             patient_id=state.patient_context.patient_id,
             patient_context=state.patient_context.model_dump(mode="json"),
@@ -319,7 +322,13 @@ async def _process_turn(state: InquiryState, deps) -> dict:
             session_id=state.session_id,
             urgency_level="emergency",
         )
-        state.consultation_id = await _save_terminal_record(state, deps, status="emergency", urgency="emergency")
+        if awaiting_booking:
+            if state.consultation_id is not None:
+                await deps.consultation_repo.update_status(
+                    state.consultation_id, "emergency", urgency_level="emergency"
+                )
+        else:
+            state.consultation_id = await _save_terminal_record(state, deps, status="emergency", urgency="emergency")
         state.phase = InquiryPhase.END
         state.messages.append(AIMessage(content=EMERGENCY_MESSAGE))
         return state.model_dump()

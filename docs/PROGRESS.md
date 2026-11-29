@@ -219,3 +219,10 @@
 - 红灯：锁接口/过期测试 2 failed；两个并发场景均因第二条错误进入执行而超时失败。修复后四项通过，覆盖 start=True、保持 Redis 状态、异常释放、60 秒 TTL 和过期重取、旧 token 不可删除新锁。
 - 验收：`pytest test/inquiry/test_concurrency.py -q` 4 passed；`pytest -m "not integration" -q` 118 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 未验证：无需求规定的真实 Redis 验收。与文档不一致：使用 Redis WATCH/MULTI 事务原子比较 token 后删除（等价安全方案），避免比较与删除间的竞态；固定 EX 60。
+
+## FIX-9：等待挂号时退出和急症更新原记录
+
+- Commit：本节所在 `FIX-9:` 提交；FIX-8 hash：`235a44b`。
+- 红灯：两个场景 2 failed（退出仍 pending_booking；急症创建第二条）；修复后 2 passed，记录数始终为 1，状态和紧急程度正确。
+- 验收：`pytest test/inquiry/test_booking_interruptions.py -q` 2 passed；`pytest -m "not integration" -q` 120 passed / 9 deselected；`ruff check src scripts test` 通过。Protocol、PostgreSQL 及内存仓库同步增加可选 urgency_level；未改变原测试断言。
+- 未验证：无本项额外外部验收要求。与文档不一致：无；等待挂号但原 ID 为空时不新建记录，符合“不新建”要求。

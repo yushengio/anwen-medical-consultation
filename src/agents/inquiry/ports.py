@@ -48,6 +48,7 @@ class ConsultationRepo(Protocol):
         consultation_id: int,
         status: str,
         appointment_info: dict[str, Any] | None = None,
+        urgency_level: str | None = None,
     ) -> None: ...
 
 

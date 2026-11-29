@@ -52,6 +52,7 @@ class PostgresConsultationRepo:
         status: str,
         appointment_info: dict[str, Any] | None = None,
         inquiry_result: dict[str, Any] | None = None,
+        urgency_level: str | None = None,
     ) -> None:
         try:
             async with AsyncSessionLocal() as session:
@@ -60,6 +61,8 @@ class PostgresConsultationRepo:
                     logger.warning("问诊记录 {} 不存在，无法更新状态", consultation_id)
                     return
                 consultation.status = status
+                if urgency_level is not None:
+                    consultation.urgency_level = urgency_level
                 if appointment_info is not None:
                     consultation.appointment_info = appointment_info
                 if inquiry_result is not None:
