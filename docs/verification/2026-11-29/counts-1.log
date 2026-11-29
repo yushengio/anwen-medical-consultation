@@ -1,0 +1,38 @@
+��֤���ã�DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+{
+  "postgres": {
+    "alembic_version": 1,
+    "consultations": 2000,
+    "departments": 54,
+    "disease_drugs": 74119,
+    "disease_symptoms": 54707,
+    "diseases": 8807,
+    "drug_details": 0,
+    "drugs": 3828,
+    "knowledge_feedback": 0,
+    "knowledge_notifications": 0,
+    "patients": 203,
+    "symptoms": 5998
+  },
+  "neo4j_nodes": {
+    "Check": 3353,
+    "Department": 54,
+    "Disease": 8807,
+    "Drug": 3828,
+    "Food": 4746,
+    "Symptom": 5998
+  },
+  "neo4j_relationships": {
+    "ACOMPANY_WITH": 12024,
+    "BELONGS_TO": 16781,
+    "COMMON_DRUG": 14647,
+    "DO_EAT": 40221,
+    "HAS_SYMPTOM": 54710,
+    "NEED_CHECK": 39418,
+    "NO_EAT": 22239,
+    "RECOMMEND_DRUG": 59465
+  },
+  "milvus": {
+    "symptom_index": 5998
+  }
+}

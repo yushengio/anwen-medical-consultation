@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="9" time="814.473" timestamp="2026-11-29T18:54:12.953447+08:00" hostname="Yy"><testcase classname="test.inquiry.test_adapters" name="test_neo4j_graph_repo_returns_jaccard_ranked_candidates" time="0.051" /><testcase classname="test.inquiry.test_adapters" name="test_milvus_symptom_index_maps_fever_to_standard_term" time="1.082" /><testcase classname="test.inquiry.test_consultation_repo" name="test_consultation_repo_loads_patient_and_updates_anonymous_record" time="0.196" /><testcase classname="test.inquiry.test_e2e" name="test_real_inquiry_books_for_demo_patient_two" time="400.571" /><testcase classname="test.test_init_postgres" name="test_postgres_import_is_idempotent" time="70.255" /><testcase classname="test.test_supervisor_agent" name="test_supervisor_agent" time="18.788" /><testcase classname="test.test_supervisor_agent" name="test_agent_memory" time="146.732" /><testcase classname="test.test_supervisor_agent" name="test_agent_summarization_middleware" time="129.637" /><testcase classname="test.test_supervisor_agent" name="test_agent_store" time="38.628"><failure message="AssertionError: 长期记忆应能跨会话检索到新冠病史，实际回复：根据我的记录，您的历史信息如下：&#10;  &#10;  - **过敏史**：您对**樱桃**过敏。&#10;  &#10;  目前暂未记录到其他病史信息。如果您有其他需要补充的病史、过敏史或长期用药情况，随时告诉我，我会帮您记录下来，方便以后就诊时参考。&#10;assert '新冠' in '根据我的记录，您的历史信息如下：\n\n- **过敏史**：您对**樱桃**过敏。\n\n目前暂未记录到其他病史信息。如果您有其他需要补充的病史、过敏史或长期用药情况，随时告诉我，我会帮您记录下来，方便以后就诊时参考。'">async def test_agent_store():
+        """验证长期记忆：跨会话记忆
+        第一个 session 写入病史 → 第二个全新 session 能检索到
+        """
+        # ── 第一轮：用新会话写入病史 ──────────────────────────────────────────
+        session_1 = new_session()
+        resp1 = await chat_endpoint("2244", session_1, "你好，我叫张三，有新冠病史")
+        print(f"\n[写入] 回复：{resp1}")
+    
+    
+        resp1 = await chat_endpoint("2244", session_1, "我对樱桃过敏")
+        print(f"\n[写入] 回复：{resp1}")
+    
+    
+        # ── 第二轮：换一个全新会话，查询病史（跨会话长期记忆） ───────────────
+        session_2 = new_session()  # 与 session_1 不同，短期记忆里没有上文
+        resp2 = await chat_endpoint("2244", session_2, "我有什么病史和过敏史？")
+        print(f"[检索] 回复：{resp2}")
+    
+&gt;       assert "新冠" in resp2, f"长期记忆应能跨会话检索到新冠病史，实际回复：{resp2}"
+E       AssertionError: 长期记忆应能跨会话检索到新冠病史，实际回复：根据我的记录，您的历史信息如下：
+E         
+E         - **过敏史**：您对**樱桃**过敏。
+E         
+E         目前暂未记录到其他病史信息。如果您有其他需要补充的病史、过敏史或长期用药情况，随时告诉我，我会帮您记录下来，方便以后就诊时参考。
+E       assert '新冠' in '根据我的记录，您的历史信息如下：\n\n- **过敏史**：您对**樱桃**过敏。\n\n目前暂未记录到其他病史信息。如果您有其他需要补充的病史、过敏史或长期用药情况，随时告诉我，我会帮您记录下来，方便以后就诊时参考。'
+
+test\test_supervisor_agent.py:91: AssertionError</failure></testcase></testsuite></testsuites>

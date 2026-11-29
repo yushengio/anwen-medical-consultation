@@ -1,0 +1,231 @@
+��֤���ã�DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+天宫医疗智慧问诊演示（输入‘不问了’可结束）
+患者：我头疼发烧两天了，还流鼻涕、嗓子疼、咳嗽
+2026-11-29 19:16:24.584 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=0
+2026-11-29 19:16:24.585 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=0
+2026-11-29 19:16:39.733 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=0
+2026-11-29 19:16:39.734 | INFO     | src.agents.inquiry.graph:load_context:213 - 节点④ 加载患者上下文 | session=demo-9e4a732eb704 round=0
+2026-11-29 19:16:39,816 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-11-29 19:16:39,817 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-11-29 19:16:39,820 INFO sqlalchemy.engine.Engine select current_schema()
+2026-11-29 19:16:39,821 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-11-29 19:16:39,822 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-11-29 19:16:39,823 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-11-29 19:16:39,824 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:16:39,829 INFO sqlalchemy.engine.Engine SELECT patients.name, patients.gender, patients.age, patients.phone, patients.id_card, patients.allergy_history, patients.medical_history, patients.blood_type, patients.id, patients.created_at, patients.updated_at 
+FROM patients 
+WHERE patients.id = $1::BIGINT
+2026-11-29 19:16:39,829 INFO sqlalchemy.engine.Engine [generated in 0.00016s] (2,)
+2026-11-29 19:16:39,840 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.patient_id = $1::BIGINT ORDER BY consultations.created_at DESC 
+ LIMIT $2::INTEGER
+2026-11-29 19:16:39,840 INFO sqlalchemy.engine.Engine [generated in 0.00017s] (2, 5)
+2026-11-29 19:16:39,854 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-11-29 19:16:39.856 | INFO     | src.agents.inquiry.graph:extract_symptoms:222 - 节点⑤ 提取症状 | session=demo-9e4a732eb704 round=0
+2026-11-29 19:16:50.680 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=0
+2026-11-29 19:16:50.686 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['筛窦炎', '感冒', '人禽流行性感冒', '副流行性感冒', '急性喉炎', '泛细支气管炎-测试', '热咳', '病毒性感冒', '肢端肥大症性心肌病', '血吸虫尾蚴性皮炎']
+2026-11-29 19:16:50.698 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=0
+系统：我再问您几个症状，您看有没有：
+① 发烧并发冷
+② 嗓子干、发烫
+③ 搏动性头痛
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=1]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛]
+[候选：筛窦炎(0.33)；感冒(0.27)；人禽流行性感冒(0.22)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:17:05.716 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=1
+2026-11-29 19:17:05.717 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=1
+2026-11-29 19:17:05.718 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=1
+2026-11-29 19:17:05.719 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=1
+2026-11-29 19:17:16.819 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=1
+2026-11-29 19:17:16.825 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '人禽流行性感冒', '风寒', '筛窦炎', '肺部真菌感染', '下呼吸道感染', '疱疹性咽颊炎', '禽流感', '沙门氏菌性肺炎', '中东呼吸综合征']
+2026-11-29 19:17:16.837 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=1
+系统：我再问您几个症状，您看有没有：
+① 情绪性感冒
+② 浑身忽冷忽热
+③ 恶寒
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=2]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛]
+[候选：感冒(0.42)；人禽流行性感冒(0.27)；风寒(0.23)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:17:33.940 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=2
+2026-11-29 19:17:33.941 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=2
+2026-11-29 19:17:33.941 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=2
+2026-11-29 19:17:33.942 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=2
+2026-11-29 19:17:47.555 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=2
+2026-11-29 19:17:47.561 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '风寒', '人禽流行性感冒', '急性喉炎', '病毒性感冒', '流行性感冒', '下呼吸道感染', '禽流感', '筛窦炎', '肺部真菌感染']
+2026-11-29 19:17:47.574 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=2
+系统：我再问您几个症状，您看有没有：
+① 背心冷
+② 鼻痒
+③ 咽喉部充血
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=3]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒]
+[候选：感冒(0.54)；风寒(0.27)；人禽流行性感冒(0.21)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:17:55.276 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=3
+2026-11-29 19:17:55.277 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=3
+2026-11-29 19:17:55.278 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=3
+2026-11-29 19:17:55.279 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=3
+2026-11-29 19:18:06.616 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=3
+2026-11-29 19:18:06.622 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '风寒', '急性喉炎', '风寒感冒', '人禽流行性感冒', '病毒性感冒', '流行性感冒', '下呼吸道感染', '急性上呼吸道感染', '禽流感']
+2026-11-29 19:18:06.636 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=3
+系统：我再问您几个症状，您看有没有：
+① 失音
+② 畏寒
+③ 喉部有痰
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=4]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血]
+[候选：感冒(0.44)；风寒(0.38)；急性喉炎(0.24)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:18:16.518 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=4
+2026-11-29 19:18:16.519 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=4
+2026-11-29 19:18:16.520 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=4
+2026-11-29 19:18:16.521 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=4
+2026-11-29 19:18:26.363 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=4
+2026-11-29 19:18:26.370 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '急性喉炎', '风寒', '风寒感冒', '人禽流行性感冒', '病毒性感冒', '流行性感冒', '下呼吸道感染', '急性上呼吸道感染', '禽流感']
+2026-11-29 19:18:26.385 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=4
+系统：我再问您几个症状，您看有没有：
+① 外寒内热
+② 小儿发烧后身上起红点
+③ 扁桃体发炎
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=5]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰]
+[候选：感冒(0.37)；急性喉炎(0.33)；风寒(0.32)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:18:51.100 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=5
+2026-11-29 19:18:51.102 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=5
+2026-11-29 19:18:51.104 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=5
+2026-11-29 19:18:51.105 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=5
+2026-11-29 19:19:13.498 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=5
+2026-11-29 19:19:13.507 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['风寒感冒', '感冒', '急性喉炎', '风寒', '人禽流行性感冒', '病毒性感冒', '小儿感冒', '小儿流行性感冒', '流行性感冒', '下呼吸道感染']
+2026-11-29 19:19:13.523 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=5
+系统：我再问您几个症状，您看有没有：
+① 风寒咳嗽
+② 感染性发热
+③ 低热
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=6]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎]
+[候选：风寒感冒(0.36)；感冒(0.32)；急性喉炎(0.29)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:19:34.616 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=6
+2026-11-29 19:19:34.617 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=6
+2026-11-29 19:19:34.618 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=6
+2026-11-29 19:19:34.620 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=6
+2026-11-29 19:19:48.127 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=6
+2026-11-29 19:19:48.138 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['风寒感冒', '感冒', '急性喉炎', '风寒', '病毒性感冒', '小儿感冒', '人禽流行性感冒', '小儿流行性感冒', '小儿急性上呼吸道感染', '流行性感冒']
+2026-11-29 19:19:48.152 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=6
+系统：我再问您几个症状，您看有没有：
+① 呼吸困难
+② 无力
+③ 肌肉疼
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=7]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎、风寒咳嗽、感染性发热、低热]
+[候选：风寒感冒(0.38)；感冒(0.28)；急性喉炎(0.25)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:20:04.464 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=7
+2026-11-29 19:20:04.465 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=7
+2026-11-29 19:20:04.467 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=7
+2026-11-29 19:20:04.468 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=7
+2026-11-29 19:20:13.209 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=7
+2026-11-29 19:20:13.227 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['风寒感冒', '急性喉炎', '感冒', '风寒', '小儿感冒', '下呼吸道感染', '人禽流行性感冒', '病毒性感冒', '禽流感', '喉结核']
+2026-11-29 19:20:13.242 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=7
+系统：我再问您几个症状，您看有没有：
+① 小儿鼻塞
+② 没力气
+③ 发热伴咳嗽、咯...
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=8]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎、风寒咳嗽、感染性发热、低热、呼吸困难、无力、肌肉酸痛]
+[候选：风寒感冒(0.33)；急性喉炎(0.27)；感冒(0.25)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:20:23.132 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=8
+2026-11-29 19:20:23.133 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=8
+2026-11-29 19:20:23.133 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=8
+2026-11-29 19:20:23.134 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=8
+2026-11-29 19:20:41.374 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=8
+2026-11-29 19:20:41.394 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['风寒感冒', '急性喉炎', '感冒', '下呼吸道感染', '小儿感冒', '风寒', '人禽流行性感冒', '浸润型肺结核', '病毒性感冒', '真菌过敏性哮喘']
+2026-11-29 19:20:41.415 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=8
+系统：我再问您几个症状，您看有没有：
+① 咳铁锈色痰
+② 胸痛
+③ 咯血伴呛咳
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=9]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎、风寒咳嗽、感染性发热、低热、呼吸困难、无力、肌肉酸痛、小儿鼻塞、乏力、发热伴咳嗽、咯...]
+[候选：风寒感冒(0.30)；急性喉炎(0.24)；感冒(0.23)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:20:57.279 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=9
+2026-11-29 19:20:57.280 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=9
+2026-11-29 19:20:57.280 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=9
+2026-11-29 19:20:57.281 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=9
+2026-11-29 19:21:16.246 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=9
+2026-11-29 19:21:16.271 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['下呼吸道感染', '风寒感冒', '急性喉炎', '感冒', '小儿感冒', '风寒', '浸润型肺结核', '肺结核瘤', '药物导致的肺部疾病', '纵隔脓肿']
+2026-11-29 19:21:16.285 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=demo-9e4a732eb704 round=9
+系统：我再问您几个症状，您看有没有：
+① 老打喷嚏
+② 恶病质面容
+③ 消瘦
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=10]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎、风寒咳嗽、感染性发热、低热、呼吸困难、无力、肌肉酸痛、小儿鼻塞、乏力、发热伴咳嗽、咯...、咳铁锈色痰、胸痛、咯血伴呛咳]
+[候选：下呼吸道感染(0.27)；风寒感冒(0.27)；急性喉炎(0.22)]
+患者：您刚才问的这些症状都有
+2026-11-29 19:21:36.219 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:21:36.220 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:21:36.220 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:21:36.221 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:21:51.571 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:21:51.593 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['下呼吸道感染', '风寒感冒', '急性喉炎', '风寒', '感冒', '浸润型肺结核', '肺结核瘤', '小儿感冒', '人禽流行性感冒', '病毒性感冒']
+2026-11-29 19:21:51.605 | INFO     | src.agents.inquiry.graph:conclude:329 - 节点⑩ 生成分诊结论 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:22:02,250 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:22:02,251 INFO sqlalchemy.engine.Engine SELECT departments.id 
+FROM departments 
+WHERE departments.name = $1::VARCHAR
+2026-11-29 19:22:02,251 INFO sqlalchemy.engine.Engine [generated in 0.00013s] ('呼吸内科',)
+2026-11-29 19:22:02,261 INFO sqlalchemy.engine.Engine INSERT INTO consultations (patient_id, department_id, chief_complaint, diagnosis, prescription, urgency_level, status, inquiry_result, session_id, milvus_doc_id) VALUES ($1::BIGINT, $2::BIGINT, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::JSONB, $9::VARCHAR, $10::VARCHAR) RETURNING consultations.id, consultations.created_at, consultations.updated_at
+2026-11-29 19:22:02,261 INFO sqlalchemy.engine.Engine [generated in 0.00023s] (2, 16, '发烧、流鼻涕、咳嗽、头痛、喉咙痛', '下呼吸道感染', None, 'normal', 'pending_booking', '{"patient_id": 2, "patient_context": {"patient_id": 2, "age": 32, "gender": "\\u5973", "allergy_history": ["\\u65e0"], "medical_history": ["\\u65e0"] ... (1618 characters truncated) ... 542c\\u8bca"], "total_rounds": 10, "session_id": "demo-9e4a732eb704", "urgency_level": "normal", "force_conclude": true, "low_discrimination": false}', 'demo-9e4a732eb704', None)
+2026-11-29 19:22:02,276 INFO sqlalchemy.engine.Engine COMMIT
+系统：根据您描述的症状（发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎、风寒咳嗽、感染性发热、低热、呼吸困难、无力、肌肉酸痛、小儿鼻塞、乏力、发热伴咳嗽、咯...、咳铁锈色痰、胸痛、咯血伴呛咳、打喷嚏、恶病质面容、消瘦），初步分析如下：
+
+· 可能相关的疾病：下呼吸道感染（可能性：较低）
+· 需要一并排除：风寒感冒、急性喉炎、风寒、感冒
+· 建议就诊科室：呼吸内科
+· 可能需要的检查：胸部平片、血常规、肺和胸膜叩诊、肺和胸膜听诊
+· 信息有限，建议就诊后进一步确认
+
+简要说明：患者出现咳嗽、咳铁锈色痰、咯血、呼吸困难及胸痛等典型呼吸道症状，并伴有发热、寒战、乏力等全身感染表现。这些症状提示可能存在下呼吸道感染等呼吸系统病变。呼吸内科专门诊治气管、支气管及肺部等疾病，建议前往该科室进行专业评估与检查，以明确病因。
+
+以上内容由 AI 根据您描述的症状生成，仅供分诊参考，不能作为诊断依据，请以医生面诊结果为准。如果症状加重，请立即就医。
+
+需要我现在帮您预约呼吸内科吗？请回复“需要”或“不用”。
+[phase=AWAIT_BOOKING round=10]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎、风寒咳嗽、感染性发热、低热、呼吸困难、无力、肌肉酸痛、小儿鼻塞、乏力、发热伴咳嗽、咯...、咳铁锈色痰、胸痛、咯血伴呛咳、打喷嚏、恶病质面容、消瘦]
+[候选：下呼吸道感染(0.25)；风寒感冒(0.25)；急性喉炎(0.20)]
+患者：不要挂号
+2026-11-29 19:22:02.298 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:22:02.299 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:22:02.299 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:22:02.300 | INFO     | src.agents.inquiry.graph:booking:374 - 节点⑫ 确认模拟挂号 | session=demo-9e4a732eb704 round=10
+2026-11-29 19:22:02,302 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:22:02,303 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+2026-11-29 19:22:02,303 INFO sqlalchemy.engine.Engine [generated in 0.00012s] (4004,)
+2026-11-29 19:22:02,315 INFO sqlalchemy.engine.Engine UPDATE consultations SET status=$1::VARCHAR, updated_at=now() WHERE consultations.id = $2::BIGINT
+2026-11-29 19:22:02,315 INFO sqlalchemy.engine.Engine [generated in 0.00016s] ('declined', 4004)
+2026-11-29 19:22:02,319 INFO sqlalchemy.engine.Engine COMMIT
+系统：好的，您可以随时回来预约。如果症状加重，请及时就医。
+[phase=END round=10]
+[已确认症状：发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎、风寒咳嗽、感染性发热、低热、呼吸困难、无力、肌肉酸痛、小儿鼻塞、乏力、发热伴咳嗽、咯...、咳铁锈色痰、胸痛、咯血伴呛咳、打喷嚏、恶病质面容、消瘦]
+[候选：下呼吸道感染(0.25)；风寒感冒(0.25)；急性喉炎(0.20)]
+
+VERIFY_DEMO_RESULT={"mode": "A", "passed": true, "sent": ["我头疼发烧两天了，还流鼻涕、嗓子疼、咳嗽", "您刚才问的这些症状都有", "您刚才问的这些症状都有", "您刚才问的这些症状都有", "您刚才问的这些症状都有", "您刚才问的这些症状都有", "您刚才问的这些症状都有", "您刚才问的这些症状都有", "您刚才问的这些症状都有", "您刚才问的这些症状都有", "您刚才问的这些症状都有", "不要挂号"], "turns": [{"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 发烧并发冷\n② 嗓子干、发烫\n③ 搏动性头痛\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 1}, {"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 情绪性感冒\n② 浑身忽冷忽热\n③ 恶寒\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 2}, {"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 背心冷\n② 鼻痒\n③ 咽喉部充血\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 3}, {"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 失音\n② 畏寒\n③ 喉部有痰\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 4}, {"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 外寒内热\n② 小儿发烧后身上起红点\n③ 扁桃体发炎\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 5}, {"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 风寒咳嗽\n② 感染性发热\n③ 低热\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 6}, {"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 呼吸困难\n② 无力\n③ 肌肉疼\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 7}, {"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 小儿鼻塞\n② 没力气\n③ 发热伴咳嗽、咯...\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 8}, {"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 咳铁锈色痰\n② 胸痛\n③ 咯血伴呛咳\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 9}, {"session_id": "demo-9e4a732eb704", "phase": "SYMPTOM_CONFIRM", "reply": "我再问您几个症状，您看有没有：\n① 老打喷嚏\n② 恶病质面容\n③ 消瘦\n有的话告诉我哪些有，没有的不用说。", "consultation_id": null, "round": 10}, {"session_id": "demo-9e4a732eb704", "phase": "AWAIT_BOOKING", "reply": "根据您描述的症状（发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎、风寒咳嗽、感染性发热、低热、呼吸困难、无力、肌肉酸痛、小儿鼻塞、乏力、发热伴咳嗽、咯...、咳铁锈色痰、胸痛、咯血伴呛咳、打喷嚏、恶病质面容、消瘦），初步分析如下：\n\n· 可能相关的疾病：下呼吸道感染（可能性：较低）\n· 需要一并排除：风寒感冒、急性喉炎、风寒、感冒\n· 建议就诊科室：呼吸内科\n· 可能需要的检查：胸部平片、血常规、肺和胸膜叩诊、肺和胸膜听诊\n· 信息有限，建议就诊后进一步确认\n\n简要说明：患者出现咳嗽、咳铁锈色痰、咯血、呼吸困难及胸痛等典型呼吸道症状，并伴有发热、寒战、乏力等全身感染表现。这些症状提示可能存在下呼吸道感染等呼吸系统病变。呼吸内科专门诊治气管、支气管及肺部等疾病，建议前往该科室进行专业评估与检查，以明确病因。\n\n以上内容由 AI 根据您描述的症状生成，仅供分诊参考，不能作为诊断依据，请以医生面诊结果为准。如果症状加重，请立即就医。\n\n需要我现在帮您预约呼吸内科吗？请回复“需要”或“不用”。", "consultation_id": 4004, "round": 10}, {"session_id": "demo-9e4a732eb704", "phase": "END", "reply": "好的，您可以随时回来预约。如果症状加重，请及时就医。", "consultation_id": 4004, "round": 10}], "records": [[4004, "declined", "normal", null]]}

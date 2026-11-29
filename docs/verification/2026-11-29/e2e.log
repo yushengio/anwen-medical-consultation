@@ -1,0 +1,229 @@
+��֤���ã�DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+2026-11-29 19:09:40.761 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=0
+2026-11-29 19:09:40.763 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=0
+2026-11-29 19:09:54.377 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=0
+2026-11-29 19:09:54.378 | INFO     | src.agents.inquiry.graph:load_context:213 - 节点④ 加载患者上下文 | session=e2e-5438f77a5c0a round=0
+2026-11-29 19:09:54,485 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-11-29 19:09:54,485 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-11-29 19:09:54,489 INFO sqlalchemy.engine.Engine select current_schema()
+2026-11-29 19:09:54,489 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-11-29 19:09:54,492 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-11-29 19:09:54,492 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-11-29 19:09:54,494 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:09:54,499 INFO sqlalchemy.engine.Engine SELECT patients.name, patients.gender, patients.age, patients.phone, patients.id_card, patients.allergy_history, patients.medical_history, patients.blood_type, patients.id, patients.created_at, patients.updated_at 
+FROM patients 
+WHERE patients.id = $1::BIGINT
+2026-11-29 19:09:54,500 INFO sqlalchemy.engine.Engine [generated in 0.00025s] (2,)
+2026-11-29 19:09:54,511 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.patient_id = $1::BIGINT ORDER BY consultations.created_at DESC 
+ LIMIT $2::INTEGER
+2026-11-29 19:09:54,511 INFO sqlalchemy.engine.Engine [generated in 0.00019s] (2, 5)
+2026-11-29 19:09:54,526 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-11-29 19:09:54.529 | INFO     | src.agents.inquiry.graph:extract_symptoms:222 - 节点⑤ 提取症状 | session=e2e-5438f77a5c0a round=0
+2026-11-29 19:10:01.789 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=0
+2026-11-29 19:10:01.798 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['筛窦炎', '感冒', '肢端肥大症性心肌病', '血吸虫尾蚴性皮炎', '人禽流行性感冒', '副流行性感冒', '口蹄病', '消散延迟性肺炎', '鼻源性头痛', 'Ⅱ型免疫母细胞性淋巴腺病']
+2026-11-29 19:10:01.818 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=0
+2026-11-29 19:10:23.540 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=1
+2026-11-29 19:10:23.541 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=1
+2026-11-29 19:10:23.542 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=1
+2026-11-29 19:10:23.543 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=1
+2026-11-29 19:10:35.770 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=1
+2026-11-29 19:10:35.776 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '筛窦炎', '人禽流行性感冒', '副流行性感冒', '肢端肥大症性心肌病', '血吸虫尾蚴性皮炎', '风寒', '口蹄病', '流行性感冒', '消散延迟性肺炎']
+2026-11-29 19:10:35.794 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=1
+2026-11-29 19:10:53.435 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=2
+2026-11-29 19:10:53.437 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=2
+2026-11-29 19:10:53.438 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=2
+2026-11-29 19:10:53.438 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=2
+2026-11-29 19:11:08.266 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=2
+2026-11-29 19:11:08.272 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '人禽流行性感冒', '筛窦炎', '下呼吸道感染', '禽流感', '发热伴血小板减少综合征', '中东呼吸综合征', '副流行性感冒', '急性喉炎', '风寒']
+2026-11-29 19:11:08.287 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=2
+2026-11-29 19:11:24.240 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=3
+2026-11-29 19:11:24.241 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=3
+2026-11-29 19:11:24.242 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=3
+2026-11-29 19:11:24.243 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=3
+2026-11-29 19:11:33.706 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=3
+2026-11-29 19:11:33.714 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '人禽流行性感冒', '下呼吸道感染', '筛窦炎', '禽流感', '纵隔脓肿', '发热伴血小板减少综合征', '中东呼吸综合征', '副流行性感冒', '急性喉炎']
+2026-11-29 19:11:33.734 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=3
+2026-11-29 19:11:47.185 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=4
+2026-11-29 19:11:47.187 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=4
+2026-11-29 19:11:47.190 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=4
+2026-11-29 19:11:47.191 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=4
+2026-11-29 19:11:58.805 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=4
+2026-11-29 19:11:58.812 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '下呼吸道感染', '人禽流行性感冒', '筛窦炎', '禽流感', '纵隔脓肿', '发热伴血小板减少综合征', '大叶性肺炎', '中东呼吸综合征', '副流行性感冒']
+2026-11-29 19:11:58.829 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=4
+2026-11-29 19:12:17.973 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=5
+2026-11-29 19:12:17.974 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=5
+2026-11-29 19:12:17.975 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=5
+2026-11-29 19:12:17.977 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=5
+2026-11-29 19:12:30.679 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=5
+2026-11-29 19:12:30.691 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '下呼吸道感染', '人禽流行性感冒', '大叶性肺炎', '急性喉炎', '呼吸机相关性肺炎', '禽流感', '肺炎', '筛窦炎', '呼吸道合胞病毒肺炎']
+2026-11-29 19:12:30.711 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=5
+2026-11-29 19:12:48.842 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=6
+2026-11-29 19:12:48.843 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=6
+2026-11-29 19:12:48.844 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=6
+2026-11-29 19:12:48.845 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=6
+2026-11-29 19:13:01.048 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=6
+2026-11-29 19:13:01.065 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '下呼吸道感染', '急性喉炎', '人禽流行性感冒', '喉外伤', '喉烫伤', '大叶性肺炎', '喉气囊肿', '呼吸机相关性肺炎', '急性上呼吸道感染']
+2026-11-29 19:13:01.080 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=6
+2026-11-29 19:13:19.586 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=7
+2026-11-29 19:13:19.586 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=7
+2026-11-29 19:13:19.587 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=7
+2026-11-29 19:13:19.588 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=7
+2026-11-29 19:13:32.364 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=7
+2026-11-29 19:13:32.375 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['急性喉炎', '感冒', '下呼吸道感染', '喉结核', '人禽流行性感冒', '喉外伤', '急性会厌炎', '喉烫伤', '大叶性肺炎', '急性蜂窝织炎']
+2026-11-29 19:13:32.389 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=7
+2026-11-29 19:13:47.893 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=8
+2026-11-29 19:13:47.894 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=8
+2026-11-29 19:13:47.895 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=8
+2026-11-29 19:13:47.896 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=8
+2026-11-29 19:14:00.430 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=8
+2026-11-29 19:14:00.443 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['急性喉炎', '下呼吸道感染', '感冒', '喉外伤', '喉结核', '急性会厌炎', '人禽流行性感冒', '禽流感', '肺炎', '吸入性损伤']
+2026-11-29 19:14:00.463 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=8
+2026-11-29 19:14:21.580 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=9
+2026-11-29 19:14:21.581 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=9
+2026-11-29 19:14:21.582 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=9
+2026-11-29 19:14:21.583 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=9
+2026-11-29 19:14:39.728 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=9
+2026-11-29 19:14:39.742 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['急性喉炎', '下呼吸道感染', '感冒', '喉外伤', '肺炎', '喉结核', '急性会厌炎', '人禽流行性感冒', '禽流感', '吸入性损伤']
+2026-11-29 19:14:39.759 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-5438f77a5c0a round=9
+2026-11-29 19:14:50.369 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:14:50.371 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:14:50.372 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:14:50.373 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:15:07.780 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:15:07.795 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['肺炎', '急性喉炎', '下呼吸道感染', '感冒', '喉外伤', '喉结核', '急性会厌炎', '沙门氏菌性肺炎', '人禽流行性感冒', 'H7N9型禽流感']
+2026-11-29 19:15:07.811 | INFO     | src.agents.inquiry.graph:conclude:329 - 节点⑩ 生成分诊结论 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:15:21,630 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:15:21,631 INFO sqlalchemy.engine.Engine SELECT departments.id 
+FROM departments 
+WHERE departments.name = $1::VARCHAR
+2026-11-29 19:15:21,631 INFO sqlalchemy.engine.Engine [generated in 0.00015s] ('内科',)
+2026-11-29 19:15:21,645 INFO sqlalchemy.engine.Engine INSERT INTO consultations (patient_id, department_id, chief_complaint, diagnosis, prescription, urgency_level, status, inquiry_result, session_id, milvus_doc_id) VALUES ($1::BIGINT, $2::BIGINT, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::JSONB, $9::VARCHAR, $10::VARCHAR) RETURNING consultations.id, consultations.created_at, consultations.updated_at
+2026-11-29 19:15:21,645 INFO sqlalchemy.engine.Engine [generated in 0.00039s] (2, 20, '头痛、流鼻涕、发烧、发热伴寒战、咽喉干燥及灼热感', '肺炎', None, 'normal', 'pending_booking', '{"patient_id": 2, "patient_context": {"patient_id": 2, "age": 32, "gender": "\\u5973", "allergy_history": ["\\u65e0"], "medical_history": ["\\u65e0"] ... (1521 characters truncated) ... u68c0\\u67e5"], "total_rounds": 10, "session_id": "e2e-5438f77a5c0a", "urgency_level": "normal", "force_conclude": true, "low_discrimination": false}', 'e2e-5438f77a5c0a', None)
+2026-11-29 19:15:21,663 INFO sqlalchemy.engine.Engine COMMIT
+2026-11-29 19:15:21.686 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:15:21.688 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:15:21.689 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:15:21.690 | INFO     | src.agents.inquiry.graph:booking:374 - 节点⑫ 确认模拟挂号 | session=e2e-5438f77a5c0a round=10
+2026-11-29 19:15:21,699 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:15:21,701 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+2026-11-29 19:15:21,701 INFO sqlalchemy.engine.Engine [generated in 0.00025s] (4003,)
+2026-11-29 19:15:21,716 INFO sqlalchemy.engine.Engine UPDATE consultations SET status=$1::VARCHAR, appointment_info=$2::JSONB, updated_at=now() WHERE consultations.id = $3::BIGINT
+2026-11-29 19:15:21,716 INFO sqlalchemy.engine.Engine [generated in 0.00033s] ('booked', '{"appointment_id": "APT5B604A38", "department": "\\u5185\\u79d1", "doctor_name": "\\u5185\\u79d1\\u95e8\\u8bca\\u533b\\u751f", "date": "2026-11-30", "time_slot": "08:00-12:00", "fee": 30.0, "queue_number": 4}', 4003)
+2026-11-29 19:15:21,721 INFO sqlalchemy.engine.Engine COMMIT
+2026-11-29 19:15:21,732 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:15:21,733 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.session_id = $1::VARCHAR
+2026-11-29 19:15:21,733 INFO sqlalchemy.engine.Engine [generated in 0.00028s] ('e2e-5438f77a5c0a',)
+2026-11-29 19:15:21,736 INFO sqlalchemy.engine.Engine ROLLBACK
+
+真实问诊对话：
+患者：这两天头疼，还有点发烧，流鼻涕
+系统：我再问您几个症状，您看有没有：
+① 发烧并发冷
+② 嗓子干、发烫
+③ 情绪性感冒
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 浑身忽冷忽热
+② 搏动性头痛
+③ 肌肉疼
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 一过性的流感样症状
+② 没力气
+③ 发热伴咳嗽、咯...
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 不停打喷嚏
+② 咳铁锈色痰
+③ 恶心与呕吐
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 呼吸困难
+② 呼吸音减弱
+③ 急性面容
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 湿啰音
+② 咽喉部充血
+③ 喉咙痛
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 失音
+② 畏寒
+③ 喉头水肿
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 咳嗽
+② 粘膜充血
+③ 会厌炎
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 喉咙痒
+② 呼气时两颊鼓起和缩唇
+③ 咳嗽伴胸痛
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 咳泡沫黏液痰
+② 咳痰
+③ 恶性胸水
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：根据您描述的症状（头痛、流鼻涕、发烧、发热伴寒战、咽喉干燥及灼热感、浑身忽冷忽热、搏动性头痛、肌肉酸痛、发热伴咳嗽、咯...、咳铁锈色痰、呼吸困难、呼吸音减弱、咽喉部充血、喉咙痛、失音、畏寒、喉头水肿、咳嗽、粘膜充血、会厌炎、呼气时两颊鼓起和缩唇、咳泡沫黏液痰、咳痰、恶性胸水），初步分析如下：
+
+· 可能相关的疾病：肺炎（可能性：较低）
+· 需要一并排除：急性喉炎、喉外伤、喉结核、急性会厌炎
+· 建议就诊科室：内科
+· 可能需要的检查：血常规、痰液病原体检查、胸部CT检查、嗜中性杆状粒细胞数、痰液常规检查
+· 信息有限，建议就诊后进一步确认
+
+简要说明：上述症状包含发热、寒战等全身感染表现，以及咳嗽、咳铁锈色痰、呼吸困难等典型的下呼吸道受累特征，提示可能存在肺部感染或胸腔病变。内科具备完善的查体、影像及化验手段，擅长对呼吸系统及全身感染性疾病进行系统评估与排查，故建议就诊内科。
+
+以上内容由 AI 根据您描述的症状生成，仅供分诊参考，不能作为诊断依据，请以医生面诊结果为准。如果症状加重，请立即就医。
+
+需要我现在帮您预约内科吗？请回复“需要”或“不用”。
+
+患者：需要
+系统：已为您成功预约挂号！
+预约号：APT5B604A38
+就诊科室：内科
+就诊医生：内科门诊医生
+就诊时间：2026-11-30 08:00-12:00
+就诊序号：第 4 号
+挂号费：30 元
+请提前 15 分钟到诊室门口等候，祝您早日康复。（演示系统，模拟挂号）
+
+2026-11-29 19:15:21,740 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:15:21,740 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.session_id = $1::VARCHAR
+2026-11-29 19:15:21,740 INFO sqlalchemy.engine.Engine [cached since 0.007139s ago] ('e2e-5438f77a5c0a',)
+2026-11-29 19:15:21,743 INFO sqlalchemy.engine.Engine DELETE FROM consultations WHERE consultations.id = $1::BIGINT
+2026-11-29 19:15:21,743 INFO sqlalchemy.engine.Engine [generated in 0.00022s] (4003,)
+2026-11-29 19:15:21,745 INFO sqlalchemy.engine.Engine COMMIT
+.
+1 passed in 348.64s (0:05:48)

@@ -1,0 +1,1156 @@
+验证配置：DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+........F                                                                [100%]
+================================== FAILURES ===================================
+______________________________ test_agent_store _______________________________
+
+    async def test_agent_store():
+        """验证长期记忆：跨会话记忆
+        第一个 session 写入病史 → 第二个全新 session 能检索到
+        """
+        # ── 第一轮：用新会话写入病史 ──────────────────────────────────────────
+        session_1 = new_session()
+        resp1 = await chat_endpoint("2244", session_1, "你好，我叫张三，有新冠病史")
+        print(f"\n[写入] 回复：{resp1}")
+    
+    
+        resp1 = await chat_endpoint("2244", session_1, "我对樱桃过敏")
+        print(f"\n[写入] 回复：{resp1}")
+    
+    
+        # ── 第二轮：换一个全新会话，查询病史（跨会话长期记忆） ───────────────
+        session_2 = new_session()  # 与 session_1 不同，短期记忆里没有上文
+        resp2 = await chat_endpoint("2244", session_2, "我有什么病史和过敏史？")
+        print(f"[检索] 回复：{resp2}")
+    
+>       assert "新冠" in resp2, f"长期记忆应能跨会话检索到新冠病史，实际回复：{resp2}"
+E       AssertionError: 长期记忆应能跨会话检索到新冠病史，实际回复：根据我的记录，您的历史信息如下：
+E         
+E         - **过敏史**：您对**樱桃**过敏。
+E         
+E         目前暂未记录到其他病史信息。如果您有其他需要补充的病史、过敏史或长期用药情况，随时告诉我，我会帮您记录下来，方便以后就诊时参考。
+E       assert '新冠' in '根据我的记录，您的历史信息如下：\n\n- **过敏史**：您对**樱桃**过敏。\n\n目前暂未记录到其他病史信息。如果您有其他需要补充的病史、过敏史或长期用药情况，随时告诉我，我会帮您记录下来，方便以后就诊时参考。'
+
+test\test_supervisor_agent.py:91: AssertionError
+---------------------------- Captured stdout call -----------------------------
+🔧执行：保存长期记忆：张三有新冠病史 
+
+[写入] 回复：您好，张三！我已经为您记录了新冠病史。
+
+请问今天有什么我可以帮您的吗？如果您有任何身体不适、需要解读体检报告、咨询用药问题，或者想了解相关的医学知识，都可以随时告诉我。
+🔧执行：保存长期记忆：张三对樱桃过敏 
+
+[写入] 回复：好的，我已经为您记录了对樱桃过敏的信息。这在以后的就诊和用药咨询中都会作为重要参考。
+
+请问您今天还有其他需要咨询的问题吗？比如身体哪里不舒服，或者想了解某些健康知识？
+🔧执行：搜索长期记忆：病史 过敏史; 用户id：2244
+[检索] 回复：根据我的记录，您的历史信息如下：
+
+- **过敏史**：您对**樱桃**过敏。
+
+目前暂未记录到其他病史信息。如果您有其他需要补充的病史、过敏史或长期用药情况，随时告诉我，我会帮您记录下来，方便以后就诊时参考。
+============================== warnings summary ===============================
+test/test_supervisor_agent.py::test_agent_memory
+test/test_supervisor_agent.py::test_agent_memory
+  D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='1123...TDAAS', patient_id=None), input_type=UserContext])
+    return self.__pydantic_serializer__.to_python(
+
+test/test_supervisor_agent.py::test_agent_store
+test/test_supervisor_agent.py::test_agent_store
+  D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='2244...4053b', patient_id=None), input_type=UserContext])
+    return self.__pydantic_serializer__.to_python(
+
+test/test_supervisor_agent.py::test_agent_store
+  D:\App\miniconda3\envs\tiangong\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='context', input_value=UserContext(user_id='2244...9eb1a', patient_id=None), input_type=UserContext])
+    return self.__pydantic_serializer__.to_python(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================================== PASSES ====================================
+___________ test_neo4j_graph_repo_returns_jaccard_ranked_candidates ___________
+---------------------------- Captured stderr call -----------------------------
+2026-11-29 18:54:18.317 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['肢端肥大症性心肌病', '筛窦炎', '疱疹性口腔炎', '上颌窦炎', '发热伴血小板减少综合征', '肺癌转移', '透明隔囊肿', '鼻腔癌', '急性丙肝', '热咳']
+______ test_consultation_repo_loads_patient_and_updates_anonymous_record ______
+---------------------------- Captured stdout call -----------------------------
+2026-11-29 18:54:19,510 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-11-29 18:54:19,511 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-11-29 18:54:19,514 INFO sqlalchemy.engine.Engine select current_schema()
+2026-11-29 18:54:19,514 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-11-29 18:54:19,518 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-11-29 18:54:19,518 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-11-29 18:54:19,523 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 18:54:19,533 INFO sqlalchemy.engine.Engine SELECT patients.name, patients.gender, patients.age, patients.phone, patients.id_card, patients.allergy_history, patients.medical_history, patients.blood_type, patients.id, patients.created_at, patients.updated_at 
+FROM patients 
+WHERE patients.id = $1::BIGINT
+2026-11-29 18:54:19,539 INFO sqlalchemy.engine.Engine [generated in 0.00610s] (1,)
+2026-11-29 18:54:19,552 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.patient_id = $1::BIGINT ORDER BY consultations.created_at DESC 
+ LIMIT $2::INTEGER
+2026-11-29 18:54:19,552 INFO sqlalchemy.engine.Engine [generated in 0.00023s] (1, 5)
+2026-11-29 18:54:19,565 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-11-29 18:54:19,570 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 18:54:19,572 INFO sqlalchemy.engine.Engine INSERT INTO consultations (patient_id, department_id, chief_complaint, diagnosis, prescription, urgency_level, status, inquiry_result, session_id, milvus_doc_id) VALUES ($1::BIGINT, $2::BIGINT, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::JSONB, $9::VARCHAR, $10::VARCHAR) RETURNING consultations.id, consultations.created_at, consultations.updated_at
+2026-11-29 18:54:19,572 INFO sqlalchemy.engine.Engine [generated in 0.00034s] (None, None, '集成测试记录', '测试疾病', None, 'normal', 'pending_booking', '{"department": "\\u5185\\u79d1"}', 'integration-p2-1-anonymous', None)
+2026-11-29 18:54:19,578 INFO sqlalchemy.engine.Engine COMMIT
+2026-11-29 18:54:19,596 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 18:54:19,597 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+2026-11-29 18:54:19,597 INFO sqlalchemy.engine.Engine [generated in 0.00018s] (4001,)
+2026-11-29 18:54:19,602 INFO sqlalchemy.engine.Engine UPDATE consultations SET status=$1::VARCHAR, appointment_info=$2::JSONB, updated_at=now() WHERE consultations.id = $3::BIGINT
+2026-11-29 18:54:19,602 INFO sqlalchemy.engine.Engine [generated in 0.00023s] ('booked', '{"appointment_id": "APTTEST00000000", "department": "\\u5185\\u79d1"}', 4001)
+2026-11-29 18:54:19,607 INFO sqlalchemy.engine.Engine COMMIT
+2026-11-29 18:54:19,612 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 18:54:19,612 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+2026-11-29 18:54:19,612 INFO sqlalchemy.engine.Engine [cached since 0.01584s ago] (4001,)
+2026-11-29 18:54:19,614 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-11-29 18:54:19,617 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 18:54:19,617 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+2026-11-29 18:54:19,617 INFO sqlalchemy.engine.Engine [cached since 0.02087s ago] (4001,)
+2026-11-29 18:54:19,619 INFO sqlalchemy.engine.Engine DELETE FROM consultations WHERE consultations.id = $1::BIGINT
+2026-11-29 18:54:19,619 INFO sqlalchemy.engine.Engine [generated in 0.00016s] (4001,)
+2026-11-29 18:54:19,622 INFO sqlalchemy.engine.Engine COMMIT
+------------------------------ Captured log call ------------------------------
+INFO     sqlalchemy.engine.Engine:base.py:1846 select pg_catalog.version()
+INFO     sqlalchemy.engine.Engine:base.py:1846 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1846 select current_schema()
+INFO     sqlalchemy.engine.Engine:base.py:1846 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:1846 show standard_conforming_strings
+INFO     sqlalchemy.engine.Engine:base.py:1846 [raw sql] ()
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT patients.name, patients.gender, patients.age, patients.phone, patients.id_card, patients.allergy_history, patients.medical_history, patients.blood_type, patients.id, patients.created_at, patients.updated_at 
+FROM patients 
+WHERE patients.id = $1::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [generated in 0.00610s] (1,)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.patient_id = $1::BIGINT ORDER BY consultations.created_at DESC 
+ LIMIT $2::INTEGER
+INFO     sqlalchemy.engine.Engine:base.py:1846 [generated in 0.00023s] (1, 5)
+INFO     sqlalchemy.engine.Engine:base.py:2713 ROLLBACK
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 INSERT INTO consultations (patient_id, department_id, chief_complaint, diagnosis, prescription, urgency_level, status, inquiry_result, session_id, milvus_doc_id) VALUES ($1::BIGINT, $2::BIGINT, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::JSONB, $9::VARCHAR, $10::VARCHAR) RETURNING consultations.id, consultations.created_at, consultations.updated_at
+INFO     sqlalchemy.engine.Engine:base.py:1846 [generated in 0.00034s] (None, None, '集成测试记录', '测试疾病', None, 'normal', 'pending_booking', '{"department": "\\u5185\\u79d1"}', 'integration-p2-1-anonymous', None)
+INFO     sqlalchemy.engine.Engine:base.py:2716 COMMIT
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [generated in 0.00018s] (4001,)
+INFO     sqlalchemy.engine.Engine:base.py:1846 UPDATE consultations SET status=$1::VARCHAR, appointment_info=$2::JSONB, updated_at=now() WHERE consultations.id = $3::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [generated in 0.00023s] ('booked', '{"appointment_id": "APTTEST00000000", "department": "\\u5185\\u79d1"}', 4001)
+INFO     sqlalchemy.engine.Engine:base.py:2716 COMMIT
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [cached since 0.01584s ago] (4001,)
+INFO     sqlalchemy.engine.Engine:base.py:2713 ROLLBACK
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [cached since 0.02087s ago] (4001,)
+INFO     sqlalchemy.engine.Engine:base.py:1846 DELETE FROM consultations WHERE consultations.id = $1::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [generated in 0.00016s] (4001,)
+INFO     sqlalchemy.engine.Engine:base.py:2716 COMMIT
+________________ test_real_inquiry_books_for_demo_patient_two _________________
+---------------------------- Captured stdout call -----------------------------
+2026-11-29 18:54:29,655 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 18:54:29,655 INFO sqlalchemy.engine.Engine SELECT patients.name, patients.gender, patients.age, patients.phone, patients.id_card, patients.allergy_history, patients.medical_history, patients.blood_type, patients.id, patients.created_at, patients.updated_at 
+FROM patients 
+WHERE patients.id = $1::BIGINT
+2026-11-29 18:54:29,655 INFO sqlalchemy.engine.Engine [cached since 10.12s ago] (2,)
+2026-11-29 18:54:29,657 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.patient_id = $1::BIGINT ORDER BY consultations.created_at DESC 
+ LIMIT $2::INTEGER
+2026-11-29 18:54:29,657 INFO sqlalchemy.engine.Engine [cached since 10.1s ago] (2, 5)
+2026-11-29 18:54:29,658 INFO sqlalchemy.engine.Engine ROLLBACK
+2026-11-29 19:01:00,113 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:01:00,113 INFO sqlalchemy.engine.Engine SELECT departments.id 
+FROM departments 
+WHERE departments.name = $1::VARCHAR
+2026-11-29 19:01:00,113 INFO sqlalchemy.engine.Engine [generated in 0.00016s] ('内科',)
+2026-11-29 19:01:00,122 INFO sqlalchemy.engine.Engine INSERT INTO consultations (patient_id, department_id, chief_complaint, diagnosis, prescription, urgency_level, status, inquiry_result, session_id, milvus_doc_id) VALUES ($1::BIGINT, $2::BIGINT, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::JSONB, $9::VARCHAR, $10::VARCHAR) RETURNING consultations.id, consultations.created_at, consultations.updated_at
+2026-11-29 19:01:00,122 INFO sqlalchemy.engine.Engine [cached since 400.6s ago] (2, 20, '发烧、流鼻涕、头痛、发热伴寒战、咽喉干燥及灼热感', '阿司匹林诱发哮喘', None, 'normal', 'pending_booking', '{"patient_id": 2, "patient_context": {"patient_id": 2, "age": 32, "gender": "\\u5973", "allergy_history": ["\\u65e0"], "medical_history": ["\\u65e0"] ... (1511 characters truncated) ... u5e38\\u89c4"], "total_rounds": 10, "session_id": "e2e-d47a7738a1ff", "urgency_level": "normal", "force_conclude": true, "low_discrimination": false}', 'e2e-d47a7738a1ff', None)
+2026-11-29 19:01:00,138 INFO sqlalchemy.engine.Engine COMMIT
+2026-11-29 19:01:00,157 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:01:00,157 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+2026-11-29 19:01:00,157 INFO sqlalchemy.engine.Engine [cached since 400.6s ago] (4002,)
+2026-11-29 19:01:00,169 INFO sqlalchemy.engine.Engine UPDATE consultations SET status=$1::VARCHAR, appointment_info=$2::JSONB, updated_at=now() WHERE consultations.id = $3::BIGINT
+2026-11-29 19:01:00,169 INFO sqlalchemy.engine.Engine [cached since 400.6s ago] ('booked', '{"appointment_id": "APT55EA2B0D", "department": "\\u5185\\u79d1", "doctor_name": "\\u5185\\u79d1\\u95e8\\u8bca\\u533b\\u751f", "date": "2026-11-30", "time_slot": "08:00-12:00", "fee": 30.0, "queue_number": 3}', 4002)
+2026-11-29 19:01:00,173 INFO sqlalchemy.engine.Engine COMMIT
+2026-11-29 19:01:00,182 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:01:00,182 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.session_id = $1::VARCHAR
+2026-11-29 19:01:00,183 INFO sqlalchemy.engine.Engine [generated in 0.00014s] ('e2e-d47a7738a1ff',)
+2026-11-29 19:01:00,184 INFO sqlalchemy.engine.Engine ROLLBACK
+
+真实问诊对话：
+患者：这两天头疼，还有点发烧，流鼻涕
+系统：我再问您几个症状，您看有没有：
+① 发烧并发冷
+② 嗓子干、发烫
+③ 情绪性感冒
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 忽冷忽热
+② 搏动性头痛
+③ 肌肉疼
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 一过性的流感样症状
+② 没力气
+③ 发热伴咳嗽、咯...
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 呼吸困难
+② 咳铁锈色痰
+③ 打喷嚏
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 休克
+② 拉肚子
+③ 肚子疼
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 胸痛
+② 驻站医
+③ 代超
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 恶心与呕吐
+② 紫绀
+③ 肺泡灌洗液可见...
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 持续性发热
+② 使用毓卓治疗
+③ 肺泡炎症
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 心悸
+② 想吐
+③ 结膜充血
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：我再问您几个症状，您看有没有：
+① 气喘
+② 胸闷
+③ 胃酸缺乏
+有的话告诉我哪些有，没有的不用说。
+
+患者：有的
+系统：根据您描述的症状（发烧、流鼻涕、头痛、发热伴寒战、咽喉干燥及灼热感、浑身忽冷忽热、搏动性头痛、肌肉酸痛、一过性的流感样症状、乏力、发热伴咳嗽、咯...、呼吸困难、咳铁锈色痰、休克、腹泻、腹痛、胸痛、恶心与呕吐、紫绀、肺泡灌洗液可见...、持续性发热、肺泡炎症、心悸、恶心、结膜充血、气喘、胸闷），初步分析如下：
+
+· 可能相关的疾病：阿司匹林诱发哮喘（可能性：较低）
+· 需要一并排除：下呼吸道感染、感冒、无痛性心肌梗死、硫化氢中毒
+· 建议就诊科室：内科
+· 可能需要的检查：药敏试验、支气管肺泡灌洗术（BAL）、尿常规
+· 信息有限，建议就诊后进一步确认
+
+简要说明：上述症状广泛涉及呼吸、消化及全身多系统。气喘、胸闷与咳痰提示呼吸道受累；腹痛、恶心涉及消化系统；发热、寒战及休克等反映严重的全身炎症反应。此类多系统受累、表现复杂且可能伴有重症倾向的症状，属于内科诊疗范畴，需由内科医生进行系统性评估与排查。
+
+以上内容由 AI 根据您描述的症状生成，仅供分诊参考，不能作为诊断依据，请以医生面诊结果为准。如果症状加重，请立即就医。
+
+需要我现在帮您预约内科吗？请回复“需要”或“不用”。
+
+患者：需要
+系统：已为您成功预约挂号！
+预约号：APT55EA2B0D
+就诊科室：内科
+就诊医生：内科门诊医生
+就诊时间：2026-11-30 08:00-12:00
+就诊序号：第 3 号
+挂号费：30 元
+请提前 15 分钟到诊室门口等候，祝您早日康复。（演示系统，模拟挂号）
+
+2026-11-29 19:01:00,186 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-11-29 19:01:00,186 INFO sqlalchemy.engine.Engine SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.session_id = $1::VARCHAR
+2026-11-29 19:01:00,186 INFO sqlalchemy.engine.Engine [cached since 0.004065s ago] ('e2e-d47a7738a1ff',)
+2026-11-29 19:01:00,188 INFO sqlalchemy.engine.Engine DELETE FROM consultations WHERE consultations.id = $1::BIGINT
+2026-11-29 19:01:00,188 INFO sqlalchemy.engine.Engine [cached since 400.6s ago] (4002,)
+2026-11-29 19:01:00,189 INFO sqlalchemy.engine.Engine COMMIT
+---------------------------- Captured stderr call -----------------------------
+2026-11-29 18:54:20.666 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=0
+2026-11-29 18:54:20.667 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=0
+2026-11-29 18:54:29.650 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=0
+2026-11-29 18:54:29.651 | INFO     | src.agents.inquiry.graph:load_context:213 - 节点④ 加载患者上下文 | session=e2e-d47a7738a1ff round=0
+2026-11-29 18:54:29.659 | INFO     | src.agents.inquiry.graph:extract_symptoms:222 - 节点⑤ 提取症状 | session=e2e-d47a7738a1ff round=0
+2026-11-29 18:54:41.242 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=0
+2026-11-29 18:54:41.250 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['筛窦炎', '感冒', '肢端肥大症性心肌病', '血吸虫尾蚴性皮炎', '人禽流行性感冒', '副流行性感冒', '口蹄病', '消散延迟性肺炎', '鼻源性头痛', 'Ⅱ型免疫母细胞性淋巴腺病']
+2026-11-29 18:54:41.264 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=0
+2026-11-29 18:55:08.451 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=1
+2026-11-29 18:55:08.452 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=1
+2026-11-29 18:55:08.452 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=1
+2026-11-29 18:55:08.453 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=1
+2026-11-29 18:55:20.101 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=1
+2026-11-29 18:55:20.106 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '筛窦炎', '人禽流行性感冒', '副流行性感冒', '肢端肥大症性心肌病', '血吸虫尾蚴性皮炎', '风寒', '口蹄病', '流行性感冒', '消散延迟性肺炎']
+2026-11-29 18:55:20.118 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=1
+2026-11-29 18:55:36.451 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=2
+2026-11-29 18:55:36.452 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=2
+2026-11-29 18:55:36.453 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=2
+2026-11-29 18:55:36.453 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=2
+2026-11-29 18:55:51.956 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=2
+2026-11-29 18:55:51.961 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '人禽流行性感冒', '筛窦炎', '下呼吸道感染', '禽流感', '发热伴血小板减少综合征', '中东呼吸综合征', '副流行性感冒', '急性喉炎', '风寒']
+2026-11-29 18:55:51.973 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=2
+2026-11-29 18:56:03.485 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=3
+2026-11-29 18:56:03.486 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=3
+2026-11-29 18:56:03.487 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=3
+2026-11-29 18:56:03.488 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=3
+2026-11-29 18:56:16.428 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=3
+2026-11-29 18:56:16.442 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['感冒', '下呼吸道感染', '人禽流行性感冒', '纵隔脓肿', '禽流感', '特发性阻塞性细支气管炎伴机化性肺炎', '心肌炎', '病毒性心肌炎', '硫化氢中毒', '筛窦炎']
+2026-11-29 18:56:16.454 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=3
+2026-11-29 18:56:35.632 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=4
+2026-11-29 18:56:35.634 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=4
+2026-11-29 18:56:35.634 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=4
+2026-11-29 18:56:35.635 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=4
+2026-11-29 18:56:50.667 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=4
+2026-11-29 18:56:50.682 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['下呼吸道感染', '感冒', '人禽流行性感冒', '纵隔脓肿', '禽流感', '结核性干性胸膜炎', '急性喉炎', '特发性阻塞性细支气管炎伴机化性肺炎', '肺泡蛋白沉着症', '农民肺']
+2026-11-29 18:56:50.697 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=4
+2026-11-29 18:57:10.600 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=5
+2026-11-29 18:57:10.601 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=5
+2026-11-29 18:57:10.602 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=5
+2026-11-29 18:57:10.602 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=5
+2026-11-29 18:57:25.768 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=5
+2026-11-29 18:57:25.795 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['下呼吸道感染', '禽流感', '感冒', '小儿潮红综合征', '发热伴血小板减少综合征', '人禽流行性感冒', '久泄', '老年人假膜性小肠结肠炎', '高致病性禽流感病毒感染', '主动脉肠道瘘']
+2026-11-29 18:57:25.814 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=5
+2026-11-29 18:58:01.904 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=6
+2026-11-29 18:58:01.905 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=6
+2026-11-29 18:58:01.906 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=6
+2026-11-29 18:58:01.906 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=6
+2026-11-29 18:58:17.176 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=6
+2026-11-29 18:58:17.201 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['下呼吸道感染', '禽流感', '感冒', '小儿潮红综合征', '纵隔脓肿', '发热伴血小板减少综合征', '人禽流行性感冒', '久泄', '肺泡蛋白沉着症', '片吸虫病']
+2026-11-29 18:58:17.212 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=6
+2026-11-29 18:58:39.714 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=7
+2026-11-29 18:58:39.716 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=7
+2026-11-29 18:58:39.717 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=7
+2026-11-29 18:58:39.717 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=7
+2026-11-29 18:59:06.706 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=7
+2026-11-29 18:59:06.733 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['下呼吸道感染', '禽流感', '肺泡蛋白沉着症', '感冒', '发热伴血小板减少综合征', '小儿潮红综合征', '纵隔脓肿', '胃穿孔', '急性腹泻', '肺泡蛋白质沉积症']
+2026-11-29 18:59:06.746 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=7
+2026-11-29 18:59:21.021 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=8
+2026-11-29 18:59:21.022 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=8
+2026-11-29 18:59:21.022 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=8
+2026-11-29 18:59:21.023 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=8
+2026-11-29 18:59:36.061 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=8
+2026-11-29 18:59:36.086 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['下呼吸道感染', '肺泡蛋白沉着症', '禽流感', '感冒', '发热伴血小板减少综合征', '急性腹泻', '小儿潮红综合征', '纵隔脓肿', '胃穿孔', '肺泡蛋白质沉积症']
+2026-11-29 18:59:36.102 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=8
+2026-11-29 18:59:46.096 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=9
+2026-11-29 18:59:46.097 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=9
+2026-11-29 18:59:46.098 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=9
+2026-11-29 18:59:46.099 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=9
+2026-11-29 19:00:03.942 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=9
+2026-11-29 19:00:03.976 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['小儿潮红综合征', '下呼吸道感染', '肺泡蛋白沉着症', '禽流感', '感冒', '发热伴血小板减少综合征', '急性腹泻', '久泄', '阿司匹林诱发哮喘', '高致病性禽流感病毒感染']
+2026-11-29 19:00:03.986 | INFO     | src.agents.inquiry.graph:ask:311 - 节点⑨ 发出症状追问 | session=e2e-d47a7738a1ff round=9
+2026-11-29 19:00:26.341 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=10
+2026-11-29 19:00:26.344 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=10
+2026-11-29 19:00:26.344 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=10
+2026-11-29 19:00:26.345 | INFO     | src.agents.inquiry.graph:parse_answer:258 - 节点⑦ 解析症状回答 | session=e2e-d47a7738a1ff round=10
+2026-11-29 19:00:40.049 | INFO     | src.agents.inquiry.graph:query_candidates:285 - 节点⑧ 查询候选疾病 | session=e2e-d47a7738a1ff round=10
+2026-11-29 19:00:40.078 | DEBUG    | src.agents.inquiry.adapters.neo4j_graph:query_candidate_diseases:84 - Neo4j 候选疾病: ['小儿潮红综合征', '下呼吸道感染', '肺泡蛋白沉着症', '阿司匹林诱发哮喘', '禽流感', '感冒', '无痛性心肌梗死', '硫化氢中毒', '发热伴血小板减少综合征', '急性腹泻']
+2026-11-29 19:00:40.093 | INFO     | src.agents.inquiry.graph:conclude:329 - 节点⑩ 生成分诊结论 | session=e2e-d47a7738a1ff round=10
+2026-11-29 19:01:00.149 | INFO     | src.agents.inquiry.graph:exit_check:146 - 节点① 退出检查 | session=e2e-d47a7738a1ff round=10
+2026-11-29 19:01:00.150 | INFO     | src.agents.inquiry.graph:emergency_check:159 - 节点② 急症检查 | session=e2e-d47a7738a1ff round=10
+2026-11-29 19:01:00.151 | INFO     | src.agents.inquiry.graph:dispatch:199 - 节点③ 阶段分发 | session=e2e-d47a7738a1ff round=10
+2026-11-29 19:01:00.152 | INFO     | src.agents.inquiry.graph:booking:374 - 节点⑫ 确认模拟挂号 | session=e2e-d47a7738a1ff round=10
+------------------------------ Captured log call ------------------------------
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT patients.name, patients.gender, patients.age, patients.phone, patients.id_card, patients.allergy_history, patients.medical_history, patients.blood_type, patients.id, patients.created_at, patients.updated_at 
+FROM patients 
+WHERE patients.id = $1::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [cached since 10.12s ago] (2,)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.patient_id = $1::BIGINT ORDER BY consultations.created_at DESC 
+ LIMIT $2::INTEGER
+INFO     sqlalchemy.engine.Engine:base.py:1846 [cached since 10.1s ago] (2, 5)
+INFO     sqlalchemy.engine.Engine:base.py:2713 ROLLBACK
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT departments.id 
+FROM departments 
+WHERE departments.name = $1::VARCHAR
+INFO     sqlalchemy.engine.Engine:base.py:1846 [generated in 0.00016s] ('内科',)
+INFO     sqlalchemy.engine.Engine:base.py:1846 INSERT INTO consultations (patient_id, department_id, chief_complaint, diagnosis, prescription, urgency_level, status, inquiry_result, session_id, milvus_doc_id) VALUES ($1::BIGINT, $2::BIGINT, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::JSONB, $9::VARCHAR, $10::VARCHAR) RETURNING consultations.id, consultations.created_at, consultations.updated_at
+INFO     sqlalchemy.engine.Engine:base.py:1846 [cached since 400.6s ago] (2, 20, '发烧、流鼻涕、头痛、发热伴寒战、咽喉干燥及灼热感', '阿司匹林诱发哮喘', None, 'normal', 'pending_booking', '{"patient_id": 2, "patient_context": {"patient_id": 2, "age": 32, "gender": "\\u5973", "allergy_history": ["\\u65e0"], "medical_history": ["\\u65e0"] ... (1511 characters truncated) ... u5e38\\u89c4"], "total_rounds": 10, "session_id": "e2e-d47a7738a1ff", "urgency_level": "normal", "force_conclude": true, "low_discrimination": false}', 'e2e-d47a7738a1ff', None)
+INFO     sqlalchemy.engine.Engine:base.py:2716 COMMIT
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT consultations.patient_id AS consultations_patient_id, consultations.department_id AS consultations_department_id, consultations.chief_complaint AS consultations_chief_complaint, consultations.diagnosis AS consultations_diagnosis, consultations.prescription AS consultations_prescription, consultations.urgency_level AS consultations_urgency_level, consultations.status AS consultations_status, consultations.inquiry_result AS consultations_inquiry_result, consultations.appointment_info AS consultations_appointment_info, consultations.session_id AS consultations_session_id, consultations.milvus_doc_id AS consultations_milvus_doc_id, consultations.id AS consultations_id, consultations.created_at AS consultations_created_at, consultations.updated_at AS consultations_updated_at 
+FROM consultations 
+WHERE consultations.id = $1::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [cached since 400.6s ago] (4002,)
+INFO     sqlalchemy.engine.Engine:base.py:1846 UPDATE consultations SET status=$1::VARCHAR, appointment_info=$2::JSONB, updated_at=now() WHERE consultations.id = $3::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [cached since 400.6s ago] ('booked', '{"appointment_id": "APT55EA2B0D", "department": "\\u5185\\u79d1", "doctor_name": "\\u5185\\u79d1\\u95e8\\u8bca\\u533b\\u751f", "date": "2026-11-30", "time_slot": "08:00-12:00", "fee": 30.0, "queue_number": 3}', 4002)
+INFO     sqlalchemy.engine.Engine:base.py:2716 COMMIT
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.session_id = $1::VARCHAR
+INFO     sqlalchemy.engine.Engine:base.py:1846 [generated in 0.00014s] ('e2e-d47a7738a1ff',)
+INFO     sqlalchemy.engine.Engine:base.py:2713 ROLLBACK
+INFO     sqlalchemy.engine.Engine:base.py:2710 BEGIN (implicit)
+INFO     sqlalchemy.engine.Engine:base.py:1846 SELECT consultations.patient_id, consultations.department_id, consultations.chief_complaint, consultations.diagnosis, consultations.prescription, consultations.urgency_level, consultations.status, consultations.inquiry_result, consultations.appointment_info, consultations.session_id, consultations.milvus_doc_id, consultations.id, consultations.created_at, consultations.updated_at 
+FROM consultations 
+WHERE consultations.session_id = $1::VARCHAR
+INFO     sqlalchemy.engine.Engine:base.py:1846 [cached since 0.004065s ago] ('e2e-d47a7738a1ff',)
+INFO     sqlalchemy.engine.Engine:base.py:1846 DELETE FROM consultations WHERE consultations.id = $1::BIGINT
+INFO     sqlalchemy.engine.Engine:base.py:1846 [cached since 400.6s ago] (4002,)
+INFO     sqlalchemy.engine.Engine:base.py:2716 COMMIT
+_____________________ test_postgres_import_is_idempotent ______________________
+---------------------------- Captured stderr call -----------------------------
+2026-11-29 19:01:00.222 | INFO     | scripts.init_postgres:import_data:45 - 连接 PostgreSQL...
+2026-11-29 19:01:00.633 | INFO     | scripts.init_postgres:load_medical_data:36 - 加载了 8808 条疾病记录
+2026-11-29 19:01:00.633 | INFO     | scripts.init_postgres:import_data:63 - 导入科室数据...
+
+科室:   0%|          | 0/54 [00:00<?, ?it/s]
+科室: 100%|██████████| 54/54 [00:00<00:00, 1248.02it/s]
+2026-11-29 19:01:00.692 | INFO     | scripts.init_postgres:import_data:85 - 科室导入完成: 54 个
+2026-11-29 19:01:00.693 | INFO     | scripts.init_postgres:import_data:92 - 导入症状数据...
+
+症状:   0%|          | 0/5998 [00:00<?, ?it/s]
+症状:   2%|▏         | 141/5998 [00:00<00:04, 1403.35it/s]
+症状:   5%|▍         | 298/5998 [00:00<00:03, 1496.10it/s]
+症状:   7%|▋         | 448/5998 [00:00<00:03, 1488.77it/s]
+症状:  10%|▉         | 598/5998 [00:00<00:03, 1492.63it/s]
+症状:  13%|█▎        | 756/5998 [00:00<00:03, 1522.68it/s]
+症状:  15%|█▌        | 909/5998 [00:00<00:03, 1523.18it/s]
+症状:  18%|█▊        | 1062/5998 [00:00<00:03, 1492.09it/s]
+症状:  20%|██        | 1212/5998 [00:00<00:03, 1442.59it/s]
+症状:  23%|██▎       | 1357/5998 [00:00<00:03, 1351.22it/s]
+症状:  25%|██▍       | 1494/5998 [00:01<00:03, 1348.29it/s]
+症状:  27%|██▋       | 1641/5998 [00:01<00:03, 1381.75it/s]
+症状:  30%|██▉       | 1789/5998 [00:01<00:02, 1409.56it/s]
+症状:  32%|███▏      | 1931/5998 [00:01<00:02, 1392.27it/s]
+症状:  35%|███▍      | 2077/5998 [00:01<00:02, 1411.83it/s]
+症状:  37%|███▋      | 2237/5998 [00:01<00:02, 1465.39it/s]
+症状:  40%|███▉      | 2387/5998 [00:01<00:02, 1472.95it/s]
+症状:  42%|████▏     | 2535/5998 [00:01<00:02, 1461.11it/s]
+症状:  45%|████▍     | 2686/5998 [00:01<00:02, 1474.22it/s]
+症状:  47%|████▋     | 2834/5998 [00:01<00:02, 1475.44it/s]
+症状:  50%|████▉     | 2988/5998 [00:02<00:02, 1494.43it/s]
+症状:  52%|█████▏    | 3141/5998 [00:02<00:01, 1501.53it/s]
+症状:  55%|█████▍    | 3292/5998 [00:02<00:01, 1484.88it/s]
+症状:  58%|█████▊    | 3449/5998 [00:02<00:01, 1508.49it/s]
+症状:  60%|██████    | 3600/5998 [00:02<00:01, 1469.81it/s]
+症状:  62%|██████▏   | 3748/5998 [00:02<00:01, 1283.20it/s]
+症状:  65%|██████▍   | 3881/5998 [00:02<00:01, 1209.80it/s]
+症状:  67%|██████▋   | 4006/5998 [00:02<00:01, 1164.43it/s]
+症状:  69%|██████▉   | 4125/5998 [00:02<00:01, 1168.22it/s]
+症状:  71%|███████   | 4244/5998 [00:03<00:01, 1157.05it/s]
+症状:  73%|███████▎  | 4366/5998 [00:03<00:01, 1171.46it/s]
+症状:  75%|███████▍  | 4491/5998 [00:03<00:01, 1193.44it/s]
+症状:  77%|███████▋  | 4612/5998 [00:03<00:01, 1166.58it/s]
+症状:  79%|███████▉  | 4730/5998 [00:03<00:01, 1169.89it/s]
+症状:  81%|████████  | 4854/5998 [00:03<00:00, 1189.64it/s]
+症状:  83%|████████▎ | 4977/5998 [00:03<00:00, 1199.22it/s]
+症状:  85%|████████▍ | 5098/5998 [00:03<00:00, 1175.61it/s]
+症状:  87%|████████▋ | 5220/5998 [00:03<00:00, 1185.54it/s]
+症状:  89%|████████▉ | 5339/5998 [00:04<00:00, 1151.00it/s]
+症状:  91%|█████████ | 5455/5998 [00:04<00:00, 1147.51it/s]
+症状:  93%|█████████▎| 5570/5998 [00:04<00:00, 1143.68it/s]
+症状:  95%|█████████▍| 5685/5998 [00:04<00:00, 1092.93it/s]
+症状:  97%|█████████▋| 5800/5998 [00:04<00:00, 1108.93it/s]
+症状:  99%|█████████▊| 5912/5998 [00:04<00:00, 1081.57it/s]
+症状: 100%|██████████| 5998/5998 [00:04<00:00, 1295.33it/s]
+2026-11-29 19:01:05.334 | INFO     | scripts.init_postgres:import_data:114 - 症状导入完成: 5998 种
+2026-11-29 19:01:05.334 | INFO     | scripts.init_postgres:import_data:122 - 导入药品数据...
+
+药品:   0%|          | 0/3828 [00:00<?, ?it/s]
+药品:   5%|▍         | 184/3828 [00:00<00:01, 1838.24it/s]
+药品:  10%|█         | 393/3828 [00:00<00:01, 1981.64it/s]
+药品:  16%|█▌        | 619/3828 [00:00<00:01, 2108.47it/s]
+药品:  22%|██▏       | 830/3828 [00:00<00:01, 2009.99it/s]
+药品:  27%|██▋       | 1051/3828 [00:00<00:01, 2078.26it/s]
+药品:  33%|███▎      | 1278/3828 [00:00<00:01, 2142.03it/s]
+药品:  39%|███▉      | 1493/3828 [00:00<00:01, 2084.07it/s]
+药品:  45%|████▌     | 1724/3828 [00:00<00:00, 2153.31it/s]
+药品:  51%|█████     | 1940/3828 [00:00<00:00, 2151.27it/s]
+药品:  56%|█████▋    | 2159/3828 [00:01<00:00, 2162.63it/s]
+药品:  62%|██████▏   | 2376/3828 [00:01<00:00, 2130.73it/s]
+药品:  68%|██████▊   | 2609/3828 [00:01<00:00, 2188.93it/s]
+药品:  74%|███████▍  | 2842/3828 [00:01<00:00, 2230.71it/s]
+药品:  80%|████████  | 3066/3828 [00:01<00:00, 2213.76it/s]
+药品:  86%|████████▌ | 3290/3828 [00:01<00:00, 2206.37it/s]
+药品:  92%|█████████▏| 3511/3828 [00:01<00:00, 2182.81it/s]
+药品:  98%|█████████▊| 3745/3828 [00:01<00:00, 2228.22it/s]
+药品: 100%|██████████| 3828/3828 [00:01<00:00, 2160.11it/s]
+2026-11-29 19:01:07.118 | INFO     | scripts.init_postgres:import_data:145 - 药品导入完成: 3828 种
+2026-11-29 19:01:07.118 | INFO     | scripts.init_postgres:import_data:155 - 导入疾病及关联数据...
+
+疾病:   0%|          | 0/8808 [00:00<?, ?it/s]
+疾病:   0%|          | 27/8808 [00:00<00:33, 263.96it/s]
+疾病:   1%|          | 55/8808 [00:00<00:32, 273.01it/s]
+疾病:   1%|          | 83/8808 [00:00<00:44, 195.30it/s]
+疾病:   1%|          | 105/8808 [00:00<00:43, 200.24it/s]
+疾病:   1%|▏         | 127/8808 [00:00<00:53, 163.39it/s]
+疾病:   2%|▏         | 145/8808 [00:00<01:01, 139.76it/s]
+疾病:   2%|▏         | 161/8808 [00:01<01:25, 101.32it/s]
+疾病:   2%|▏         | 184/8808 [00:01<01:13, 117.88it/s]
+疾病:   2%|▏         | 209/8808 [00:01<00:59, 144.43it/s]
+疾病:   3%|▎         | 259/8808 [00:01<00:39, 213.91it/s]
+疾病:   3%|▎         | 297/8808 [00:01<00:33, 252.78it/s]
+疾病:   4%|▎         | 326/8808 [00:01<00:36, 231.91it/s]
+疾病:   4%|▍         | 356/8808 [00:01<00:34, 246.16it/s]
+疾病:   4%|▍         | 383/8808 [00:02<00:37, 226.77it/s]
+疾病:   5%|▍         | 408/8808 [00:02<00:36, 230.49it/s]
+疾病:   5%|▌         | 445/8808 [00:02<00:32, 256.28it/s]
+疾病:   6%|▌         | 489/8808 [00:02<00:28, 288.29it/s]
+疾病:   6%|▌         | 534/8808 [00:02<00:25, 323.42it/s]
+疾病:   6%|▋         | 568/8808 [00:02<00:34, 238.04it/s]
+疾病:   7%|▋         | 596/8808 [00:02<00:46, 176.80it/s]
+疾病:   7%|▋         | 619/8808 [00:03<00:54, 150.10it/s]
+疾病:   7%|▋         | 638/8808 [00:03<00:59, 136.28it/s]
+疾病:   7%|▋         | 659/8808 [00:03<00:58, 139.98it/s]
+疾病:   8%|▊         | 675/8808 [00:03<01:11, 114.43it/s]
+疾病:   8%|▊         | 704/8808 [00:03<00:55, 145.73it/s]
+疾病:   8%|▊         | 740/8808 [00:03<00:43, 186.34it/s]
+疾病:   9%|▊         | 769/8808 [00:04<00:38, 207.26it/s]
+疾病:  10%|▉         | 847/8808 [00:04<00:25, 318.22it/s]
+疾病:  10%|█         | 882/8808 [00:04<00:30, 262.11it/s]
+疾病:  11%|█         | 930/8808 [00:04<00:26, 300.75it/s]
+疾病:  11%|█         | 964/8808 [00:04<00:28, 272.78it/s]
+疾病:  11%|█▏        | 994/8808 [00:04<00:34, 229.45it/s]
+疾病:  12%|█▏        | 1020/8808 [00:05<00:36, 215.54it/s]
+疾病:  12%|█▏        | 1059/8808 [00:05<00:31, 245.79it/s]
+疾病:  13%|█▎        | 1120/8808 [00:05<00:24, 317.77it/s]
+疾病:  13%|█▎        | 1165/8808 [00:05<00:22, 339.73it/s]
+疾病:  14%|█▎        | 1202/8808 [00:05<00:22, 338.57it/s]
+疾病:  14%|█▍        | 1238/8808 [00:05<00:27, 275.62it/s]
+疾病:  15%|█▌        | 1345/8808 [00:05<00:17, 420.49it/s]
+疾病:  16%|█▌        | 1392/8808 [00:05<00:17, 420.56it/s]
+疾病:  16%|█▋        | 1436/8808 [00:06<00:17, 415.46it/s]
+疾病:  17%|█▋        | 1503/8808 [00:06<00:15, 479.08it/s]
+疾病:  18%|█▊        | 1568/8808 [00:06<00:14, 496.44it/s]
+疾病:  18%|█▊        | 1619/8808 [00:06<00:16, 443.06it/s]
+疾病:  19%|█▉        | 1679/8808 [00:06<00:15, 469.57it/s]
+疾病:  20%|█▉        | 1728/8808 [00:06<00:16, 422.69it/s]
+疾病:  20%|██        | 1772/8808 [00:06<00:20, 350.87it/s]
+疾病:  21%|██        | 1810/8808 [00:06<00:19, 350.98it/s]
+疾病:  21%|██        | 1847/8808 [00:07<00:21, 321.73it/s]
+疾病:  22%|██▏       | 1915/8808 [00:07<00:17, 392.59it/s]
+疾病:  23%|██▎       | 2064/8808 [00:07<00:10, 662.58it/s]
+疾病:  24%|██▍       | 2141/8808 [00:07<00:10, 651.35it/s]
+疾病:  25%|██▌       | 2212/8808 [00:07<00:11, 569.26it/s]
+疾病:  26%|██▌       | 2275/8808 [00:07<00:17, 374.11it/s]
+疾病:  26%|██▋       | 2325/8808 [00:08<00:17, 361.45it/s]
+疾病:  27%|██▋       | 2370/8808 [00:08<00:20, 318.88it/s]
+疾病:  28%|██▊       | 2430/8808 [00:08<00:17, 357.45it/s]
+疾病:  28%|██▊       | 2493/8808 [00:08<00:15, 400.34it/s]
+疾病:  29%|██▉       | 2539/8808 [00:08<00:15, 400.90it/s]
+疾病:  29%|██▉       | 2583/8808 [00:08<00:15, 403.23it/s]
+疾病:  30%|██▉       | 2626/8808 [00:09<00:21, 286.18it/s]
+疾病:  30%|███       | 2666/8808 [00:09<00:20, 303.66it/s]
+疾病:  31%|███       | 2702/8808 [00:09<00:19, 315.56it/s]
+疾病:  31%|███       | 2739/8808 [00:09<00:20, 298.60it/s]
+疾病:  31%|███▏      | 2772/8808 [00:09<00:19, 304.85it/s]
+疾病:  32%|███▏      | 2809/8808 [00:09<00:18, 320.42it/s]
+疾病:  32%|███▏      | 2843/8808 [00:09<00:20, 290.49it/s]
+疾病:  33%|███▎      | 2930/8808 [00:09<00:14, 418.71it/s]
+疾病:  34%|███▍      | 2974/8808 [00:09<00:14, 413.27it/s]
+疾病:  35%|███▍      | 3062/8808 [00:10<00:11, 488.76it/s]
+疾病:  35%|███▌      | 3116/8808 [00:10<00:11, 478.98it/s]
+疾病:  36%|███▌      | 3165/8808 [00:10<00:12, 464.38it/s]
+疾病:  36%|███▋      | 3212/8808 [00:10<00:16, 337.36it/s]
+疾病:  37%|███▋      | 3251/8808 [00:10<00:17, 311.18it/s]
+疾病:  38%|███▊      | 3316/8808 [00:10<00:15, 362.64it/s]
+疾病:  38%|███▊      | 3356/8808 [00:11<00:18, 302.65it/s]
+疾病:  38%|███▊      | 3390/8808 [00:11<00:21, 253.41it/s]
+疾病:  39%|███▉      | 3422/8808 [00:11<00:20, 263.26it/s]
+疾病:  39%|███▉      | 3451/8808 [00:11<00:20, 265.97it/s]
+疾病:  40%|███▉      | 3480/8808 [00:11<00:21, 243.45it/s]
+疾病:  40%|███▉      | 3506/8808 [00:11<00:21, 243.14it/s]
+疾病:  40%|████      | 3545/8808 [00:11<00:18, 278.77it/s]
+疾病:  41%|████      | 3607/8808 [00:11<00:14, 348.36it/s]
+疾病:  41%|████▏     | 3643/8808 [00:12<00:16, 314.75it/s]
+疾病:  42%|████▏     | 3676/8808 [00:12<00:17, 285.22it/s]
+疾病:  42%|████▏     | 3732/8808 [00:12<00:14, 340.21it/s]
+疾病:  43%|████▎     | 3768/8808 [00:12<00:16, 301.32it/s]
+疾病:  44%|████▎     | 3837/8808 [00:12<00:13, 370.83it/s]
+疾病:  44%|████▍     | 3896/8808 [00:12<00:12, 405.51it/s]
+疾病:  45%|████▍     | 3938/8808 [00:12<00:12, 401.15it/s]
+疾病:  45%|████▌     | 3980/8808 [00:13<00:15, 321.21it/s]
+疾病:  46%|████▌     | 4042/8808 [00:13<00:13, 364.27it/s]
+疾病:  46%|████▋     | 4081/8808 [00:13<00:14, 326.61it/s]
+疾病:  47%|████▋     | 4116/8808 [00:13<00:15, 298.62it/s]
+疾病:  48%|████▊     | 4200/8808 [00:13<00:11, 388.23it/s]
+疾病:  48%|████▊     | 4241/8808 [00:13<00:11, 380.66it/s]
+疾病:  49%|████▊     | 4280/8808 [00:13<00:14, 312.53it/s]
+疾病:  49%|████▉     | 4315/8808 [00:14<00:14, 315.44it/s]
+疾病:  49%|████▉     | 4349/8808 [00:14<00:14, 312.40it/s]
+疾病:  50%|████▉     | 4394/8808 [00:14<00:13, 328.42it/s]
+疾病:  50%|█████     | 4428/8808 [00:14<00:14, 297.98it/s]
+疾病:  51%|█████     | 4459/8808 [00:14<00:15, 275.15it/s]
+疾病:  51%|█████     | 4502/8808 [00:14<00:13, 309.34it/s]
+疾病:  52%|█████▏    | 4551/8808 [00:14<00:12, 352.67it/s]
+疾病:  52%|█████▏    | 4588/8808 [00:14<00:12, 350.02it/s]
+疾病:  53%|█████▎    | 4634/8808 [00:14<00:10, 379.66it/s]
+疾病:  53%|█████▎    | 4673/8808 [00:15<00:11, 373.40it/s]
+疾病:  54%|█████▎    | 4724/8808 [00:15<00:10, 399.99it/s]
+疾病:  54%|█████▍    | 4768/8808 [00:15<00:09, 410.76it/s]
+疾病:  55%|█████▌    | 4846/8808 [00:15<00:08, 491.89it/s]
+疾病:  56%|█████▌    | 4896/8808 [00:15<00:10, 356.43it/s]
+疾病:  56%|█████▌    | 4937/8808 [00:15<00:10, 367.02it/s]
+疾病:  57%|█████▋    | 4978/8808 [00:15<00:12, 311.26it/s]
+疾病:  57%|█████▋    | 5013/8808 [00:16<00:14, 270.13it/s]
+疾病:  57%|█████▋    | 5056/8808 [00:16<00:12, 301.48it/s]
+疾病:  58%|█████▊    | 5090/8808 [00:16<00:12, 308.02it/s]
+疾病:  59%|█████▊    | 5155/8808 [00:16<00:09, 379.00it/s]
+疾病:  59%|█████▉    | 5196/8808 [00:16<00:09, 384.06it/s]
+疾病:  59%|█████▉    | 5237/8808 [00:16<00:10, 348.62it/s]
+疾病:  60%|██████    | 5291/8808 [00:16<00:09, 382.36it/s]
+疾病:  61%|██████    | 5331/8808 [00:16<00:09, 382.17it/s]
+疾病:  61%|██████    | 5371/8808 [00:17<00:08, 382.93it/s]
+疾病:  62%|██████▏   | 5421/8808 [00:17<00:08, 406.67it/s]
+疾病:  62%|██████▏   | 5463/8808 [00:17<00:08, 407.40it/s]
+疾病:  62%|██████▎   | 5505/8808 [00:17<00:09, 361.34it/s]
+疾病:  64%|██████▍   | 5645/8808 [00:17<00:05, 578.60it/s]
+疾病:  65%|██████▍   | 5702/8808 [00:17<00:08, 364.22it/s]
+疾病:  65%|██████▌   | 5748/8808 [00:18<00:09, 324.16it/s]
+疾病:  66%|██████▌   | 5787/8808 [00:18<00:09, 334.16it/s]
+疾病:  66%|██████▌   | 5826/8808 [00:18<00:08, 342.53it/s]
+疾病:  67%|██████▋   | 5885/8808 [00:18<00:07, 384.10it/s]
+疾病:  67%|██████▋   | 5933/8808 [00:18<00:07, 396.90it/s]
+疾病:  68%|██████▊   | 5976/8808 [00:18<00:07, 400.08it/s]
+疾病:  68%|██████▊   | 6018/8808 [00:18<00:07, 391.65it/s]
+疾病:  69%|██████▉   | 6059/8808 [00:18<00:08, 320.66it/s]
+疾病:  69%|██████▉   | 6094/8808 [00:19<00:09, 275.45it/s]
+疾病:  70%|██████▉   | 6129/8808 [00:19<00:09, 291.64it/s]
+疾病:  70%|██████▉   | 6161/8808 [00:19<00:09, 272.31it/s]
+疾病:  70%|███████   | 6190/8808 [00:19<00:10, 254.70it/s]
+疾病:  71%|███████   | 6217/8808 [00:19<00:11, 233.86it/s]
+疾病:  71%|███████   | 6250/8808 [00:19<00:10, 233.09it/s]
+疾病:  71%|███████▏  | 6287/8808 [00:19<00:09, 264.98it/s]
+疾病:  72%|███████▏  | 6328/8808 [00:19<00:08, 300.64it/s]
+疾病:  72%|███████▏  | 6360/8808 [00:20<00:08, 277.29it/s]
+疾病:  73%|███████▎  | 6390/8808 [00:20<00:12, 194.21it/s]
+疾病:  73%|███████▎  | 6414/8808 [00:20<00:11, 202.99it/s]
+疾病:  73%|███████▎  | 6438/8808 [00:20<00:12, 192.36it/s]
+疾病:  73%|███████▎  | 6460/8808 [00:20<00:12, 181.28it/s]
+疾病:  74%|███████▎  | 6485/8808 [00:20<00:11, 196.15it/s]
+疾病:  74%|███████▍  | 6515/8808 [00:20<00:10, 221.21it/s]
+疾病:  74%|███████▍  | 6539/8808 [00:21<00:11, 203.76it/s]
+疾病:  75%|███████▍  | 6577/8808 [00:21<00:09, 245.06it/s]
+疾病:  75%|███████▍  | 6605/8808 [00:21<00:09, 226.93it/s]
+疾病:  75%|███████▌  | 6630/8808 [00:21<00:13, 163.15it/s]
+疾病:  76%|███████▌  | 6655/8808 [00:21<00:12, 167.30it/s]
+疾病:  76%|███████▌  | 6675/8808 [00:21<00:14, 147.50it/s]
+疾病:  76%|███████▌  | 6692/8808 [00:22<00:15, 139.97it/s]
+疾病:  76%|███████▌  | 6708/8808 [00:22<00:16, 124.31it/s]
+疾病:  76%|███████▋  | 6726/8808 [00:22<00:16, 125.85it/s]
+疾病:  77%|███████▋  | 6746/8808 [00:22<00:14, 141.57it/s]
+疾病:  77%|███████▋  | 6764/8808 [00:22<00:14, 138.81it/s]
+疾病:  77%|███████▋  | 6782/8808 [00:22<00:14, 137.38it/s]
+疾病:  77%|███████▋  | 6825/8808 [00:22<00:09, 201.99it/s]
+疾病:  78%|███████▊  | 6865/8808 [00:22<00:08, 240.34it/s]
+疾病:  78%|███████▊  | 6891/8808 [00:23<00:07, 239.68it/s]
+疾病:  79%|███████▊  | 6916/8808 [00:23<00:10, 181.96it/s]
+疾病:  79%|███████▉  | 6957/8808 [00:23<00:08, 227.03it/s]
+疾病:  79%|███████▉  | 6983/8808 [00:23<00:07, 233.83it/s]
+疾病:  80%|███████▉  | 7023/8808 [00:23<00:06, 265.43it/s]
+疾病:  80%|████████  | 7070/8808 [00:23<00:05, 309.55it/s]
+疾病:  81%|████████  | 7103/8808 [00:23<00:06, 282.48it/s]
+疾病:  82%|████████▏ | 7208/8808 [00:24<00:03, 475.49it/s]
+疾病:  83%|████████▎ | 7283/8808 [00:24<00:02, 516.20it/s]
+疾病:  83%|████████▎ | 7338/8808 [00:24<00:02, 513.32it/s]
+疾病:  84%|████████▍ | 7401/8808 [00:24<00:02, 512.00it/s]
+疾病:  85%|████████▍ | 7482/8808 [00:24<00:02, 590.86it/s]
+疾病:  86%|████████▌ | 7544/8808 [00:24<00:02, 427.60it/s]
+疾病:  86%|████████▌ | 7595/8808 [00:24<00:03, 362.93it/s]
+疾病:  87%|████████▋ | 7648/8808 [00:25<00:03, 378.18it/s]
+疾病:  87%|████████▋ | 7691/8808 [00:25<00:02, 382.10it/s]
+疾病:  88%|████████▊ | 7733/8808 [00:25<00:02, 373.67it/s]
+疾病:  89%|████████▉ | 7856/8808 [00:25<00:01, 565.82it/s]
+疾病:  90%|████████▉ | 7918/8808 [00:25<00:02, 422.62it/s]
+疾病:  91%|█████████ | 7983/8808 [00:25<00:01, 448.36it/s]
+疾病:  91%|█████████ | 8035/8808 [00:25<00:01, 451.90it/s]
+疾病:  92%|█████████▏| 8108/8808 [00:25<00:01, 484.94it/s]
+疾病:  93%|█████████▎| 8160/8808 [00:26<00:01, 389.93it/s]
+疾病:  93%|█████████▎| 8204/8808 [00:26<00:01, 354.58it/s]
+疾病:  94%|█████████▎| 8243/8808 [00:26<00:01, 294.26it/s]
+疾病:  94%|█████████▍| 8276/8808 [00:26<00:01, 297.62it/s]
+疾病:  95%|█████████▍| 8364/8808 [00:26<00:01, 424.29it/s]
+疾病:  96%|█████████▌| 8413/8808 [00:26<00:01, 355.18it/s]
+疾病:  96%|█████████▌| 8455/8808 [00:27<00:00, 360.40it/s]
+疾病:  96%|█████████▋| 8496/8808 [00:27<00:00, 365.78it/s]
+疾病:  97%|█████████▋| 8536/8808 [00:27<00:00, 303.54it/s]
+疾病:  98%|█████████▊| 8614/8808 [00:27<00:00, 371.08it/s]
+疾病:  98%|█████████▊| 8654/8808 [00:27<00:00, 370.12it/s]
+疾病:  99%|█████████▉| 8747/8808 [00:27<00:00, 457.65it/s]
+疾病: 100%|█████████▉| 8794/8808 [00:27<00:00, 369.66it/s]
+疾病: 100%|██████████| 8808/8808 [00:28<00:00, 314.10it/s]
+2026-11-29 19:01:35.167 | INFO     | scripts.init_postgres:import_data:238 - 
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:239 - =============================================
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:240 - PostgreSQL 数据导入完成
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:241 - =============================================
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:242 -   科室:             54 个
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:243 -   症状:           5998 种
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:244 -   药品:           3828 种
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:245 -   疾病:              0 条
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:246 -   疾病-症状关联:      0 条
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:247 -   疾病-药品关联:      0 条
+2026-11-29 19:01:35.168 | INFO     | scripts.init_postgres:import_data:248 - 实体类型 | 当前数量
+2026-11-29 19:01:35.169 | INFO     | scripts.init_postgres:import_data:251 - departments | 54
+2026-11-29 19:01:35.170 | INFO     | scripts.init_postgres:import_data:251 - symptoms | 5998
+2026-11-29 19:01:35.170 | INFO     | scripts.init_postgres:import_data:251 - drugs | 3828
+2026-11-29 19:01:35.182 | INFO     | scripts.init_postgres:import_data:251 - diseases | 8807
+2026-11-29 19:01:35.194 | INFO     | scripts.init_postgres:import_data:251 - disease_symptoms | 54707
+2026-11-29 19:01:35.208 | INFO     | scripts.init_postgres:import_data:251 - disease_drugs | 74119
+2026-11-29 19:01:35.352 | INFO     | scripts.init_postgres:import_data:45 - 连接 PostgreSQL...
+2026-11-29 19:01:35.687 | INFO     | scripts.init_postgres:load_medical_data:36 - 加载了 8808 条疾病记录
+2026-11-29 19:01:35.687 | INFO     | scripts.init_postgres:import_data:63 - 导入科室数据...
+
+科室:   0%|          | 0/54 [00:00<?, ?it/s]
+科室: 100%|██████████| 54/54 [00:00<00:00, 807.17it/s]
+2026-11-29 19:01:35.767 | INFO     | scripts.init_postgres:import_data:85 - 科室导入完成: 54 个
+2026-11-29 19:01:35.767 | INFO     | scripts.init_postgres:import_data:92 - 导入症状数据...
+
+症状:   0%|          | 0/5998 [00:00<?, ?it/s]
+症状:   2%|▏         | 108/5998 [00:00<00:05, 1068.09it/s]
+症状:   4%|▍         | 230/5998 [00:00<00:05, 1148.17it/s]
+症状:   6%|▌         | 345/5998 [00:00<00:05, 1105.38it/s]
+症状:   8%|▊         | 463/5998 [00:00<00:04, 1122.85it/s]
+症状:  10%|▉         | 581/5998 [00:00<00:04, 1140.40it/s]
+症状:  12%|█▏        | 696/5998 [00:00<00:04, 1076.91it/s]
+症状:  13%|█▎        | 805/5998 [00:00<00:04, 1079.77it/s]
+症状:  16%|█▌        | 931/5998 [00:00<00:04, 1133.24it/s]
+症状:  17%|█▋        | 1045/5998 [00:00<00:04, 1101.95it/s]
+症状:  19%|█▉        | 1158/5998 [00:01<00:04, 1107.62it/s]
+症状:  21%|██        | 1270/5998 [00:01<00:04, 1093.78it/s]
+症状:  23%|██▎       | 1386/5998 [00:01<00:04, 1110.48it/s]
+症状:  25%|██▍       | 1499/5998 [00:01<00:04, 1114.78it/s]
+症状:  27%|██▋       | 1611/5998 [00:01<00:04, 1092.13it/s]
+症状:  29%|██▊       | 1721/5998 [00:01<00:04, 1000.32it/s]
+症状:  31%|███       | 1836/5998 [00:01<00:04, 1040.25it/s]
+症状:  33%|███▎      | 1984/5998 [00:01<00:03, 1162.94it/s]
+症状:  36%|███▌      | 2134/5998 [00:01<00:03, 1257.77it/s]
+症状:  38%|███▊      | 2281/5998 [00:01<00:02, 1318.01it/s]
+症状:  40%|████      | 2426/5998 [00:02<00:02, 1356.46it/s]
+症状:  43%|████▎     | 2571/5998 [00:02<00:02, 1383.62it/s]
+症状:  45%|████▌     | 2711/5998 [00:02<00:02, 1380.50it/s]
+症状:  48%|████▊     | 2850/5998 [00:02<00:02, 1350.74it/s]
+症状:  50%|█████     | 3000/5998 [00:02<00:02, 1393.72it/s]
+症状:  52%|█████▏    | 3148/5998 [00:02<00:02, 1417.22it/s]
+症状:  55%|█████▍    | 3294/5998 [00:02<00:01, 1428.17it/s]
+症状:  57%|█████▋    | 3445/5998 [00:02<00:01, 1451.85it/s]
+症状:  60%|█████▉    | 3592/5998 [00:02<00:01, 1455.05it/s]
+症状:  62%|██████▏   | 3742/5998 [00:03<00:01, 1467.65it/s]
+症状:  65%|██████▍   | 3889/5998 [00:03<00:01, 1462.19it/s]
+症状:  67%|██████▋   | 4036/5998 [00:03<00:01, 1432.76it/s]
+症状:  70%|██████▉   | 4180/5998 [00:03<00:01, 1431.19it/s]
+症状:  72%|███████▏  | 4327/5998 [00:03<00:01, 1441.67it/s]
+症状:  75%|███████▍  | 4472/5998 [00:03<00:01, 1441.92it/s]
+症状:  77%|███████▋  | 4625/5998 [00:03<00:00, 1467.69it/s]
+症状:  80%|███████▉  | 4775/5998 [00:03<00:00, 1476.16it/s]
+症状:  82%|████████▏ | 4925/5998 [00:03<00:00, 1482.15it/s]
+症状:  85%|████████▍ | 5078/5998 [00:03<00:00, 1494.94it/s]
+症状:  87%|████████▋ | 5238/5998 [00:04<00:00, 1525.55it/s]
+症状:  90%|████████▉ | 5396/5998 [00:04<00:00, 1541.42it/s]
+症状:  93%|█████████▎| 5556/5998 [00:04<00:00, 1557.73it/s]
+症状:  95%|█████████▌| 5722/5998 [00:04<00:00, 1587.03it/s]
+症状:  98%|█████████▊| 5890/5998 [00:04<00:00, 1611.30it/s]
+症状: 100%|██████████| 5998/5998 [00:04<00:00, 1336.68it/s]
+2026-11-29 19:01:40.266 | INFO     | scripts.init_postgres:import_data:114 - 症状导入完成: 5998 种
+2026-11-29 19:01:40.266 | INFO     | scripts.init_postgres:import_data:122 - 导入药品数据...
+
+药品:   0%|          | 0/3828 [00:00<?, ?it/s]
+药品:   8%|▊         | 298/3828 [00:00<00:01, 2967.73it/s]
+药品:  16%|█▋        | 626/3828 [00:00<00:01, 3148.91it/s]
+药品:  25%|██▌       | 971/3828 [00:00<00:00, 3282.81it/s]
+药品:  34%|███▍      | 1300/3828 [00:00<00:00, 3274.54it/s]
+药品:  43%|████▎     | 1628/3828 [00:00<00:00, 3243.33it/s]
+药品:  51%|█████     | 1953/3828 [00:00<00:00, 3231.89it/s]
+药品:  59%|█████▉    | 2277/3828 [00:00<00:00, 3195.66it/s]
+药品:  68%|██████▊   | 2597/3828 [00:00<00:00, 2740.84it/s]
+药品:  75%|███████▌  | 2882/3828 [00:00<00:00, 2611.84it/s]
+药品:  82%|████████▏ | 3151/3828 [00:01<00:00, 2512.67it/s]
+药品:  89%|████████▉ | 3408/3828 [00:01<00:00, 2385.61it/s]
+药品:  95%|█████████▌| 3651/3828 [00:01<00:00, 2319.65it/s]
+药品: 100%|██████████| 3828/3828 [00:01<00:00, 2708.84it/s]
+2026-11-29 19:01:41.691 | INFO     | scripts.init_postgres:import_data:145 - 药品导入完成: 3828 种
+2026-11-29 19:01:41.691 | INFO     | scripts.init_postgres:import_data:155 - 导入疾病及关联数据...
+
+疾病:   0%|          | 0/8808 [00:00<?, ?it/s]
+疾病:   0%|          | 27/8808 [00:00<00:34, 254.30it/s]
+疾病:   1%|          | 53/8808 [00:00<00:34, 251.64it/s]
+疾病:   1%|          | 79/8808 [00:00<00:47, 182.73it/s]
+疾病:   1%|          | 99/8808 [00:00<00:47, 185.08it/s]
+疾病:   1%|▏         | 119/8808 [00:00<00:46, 185.81it/s]
+疾病:   2%|▏         | 139/8808 [00:00<01:03, 136.50it/s]
+疾病:   2%|▏         | 155/8808 [00:01<01:19, 108.40it/s]
+疾病:   2%|▏         | 168/8808 [00:01<01:22, 104.40it/s]
+疾病:   2%|▏         | 185/8808 [00:01<01:19, 108.95it/s]
+疾病:   3%|▎         | 221/8808 [00:01<00:52, 162.12it/s]
+疾病:   3%|▎         | 276/8808 [00:01<00:34, 244.43it/s]
+疾病:   4%|▎         | 312/8808 [00:01<00:31, 272.12it/s]
+疾病:   4%|▍         | 343/8808 [00:01<00:33, 254.14it/s]
+疾病:   4%|▍         | 373/8808 [00:01<00:31, 264.84it/s]
+疾病:   5%|▍         | 402/8808 [00:02<00:38, 220.61it/s]
+疾病:   5%|▌         | 445/8808 [00:02<00:32, 260.79it/s]
+疾病:   6%|▌         | 489/8808 [00:02<00:28, 287.77it/s]
+疾病:   6%|▌         | 534/8808 [00:02<00:26, 315.85it/s]
+疾病:   6%|▋         | 568/8808 [00:02<00:34, 237.57it/s]
+疾病:   7%|▋         | 596/8808 [00:02<00:45, 182.31it/s]
+疾病:   7%|▋         | 619/8808 [00:03<00:52, 154.92it/s]
+疾病:   7%|▋         | 638/8808 [00:03<00:58, 139.26it/s]
+疾病:   7%|▋         | 659/8808 [00:03<00:57, 141.51it/s]
+疾病:   8%|▊         | 675/8808 [00:03<01:09, 116.40it/s]
+疾病:   8%|▊         | 693/8808 [00:03<01:03, 127.48it/s]
+疾病:   8%|▊         | 740/8808 [00:03<00:42, 191.29it/s]
+疾病:   9%|▊         | 769/8808 [00:04<00:39, 205.98it/s]
+疾病:  10%|▉         | 847/8808 [00:04<00:25, 314.04it/s]
+疾病:  10%|█         | 881/8808 [00:04<00:30, 262.86it/s]
+疾病:  11%|█         | 930/8808 [00:04<00:26, 300.16it/s]
+疾病:  11%|█         | 963/8808 [00:04<00:28, 274.80it/s]
+疾病:  11%|█▏        | 993/8808 [00:04<00:33, 234.71it/s]
+疾病:  12%|█▏        | 1019/8808 [00:05<00:34, 222.68it/s]
+疾病:  12%|█▏        | 1059/8808 [00:05<00:30, 255.81it/s]
+疾病:  13%|█▎        | 1120/8808 [00:05<00:23, 324.69it/s]
+疾病:  13%|█▎        | 1165/8808 [00:05<00:21, 348.83it/s]
+疾病:  14%|█▎        | 1202/8808 [00:05<00:21, 352.26it/s]
+疾病:  14%|█▍        | 1239/8808 [00:05<00:25, 292.01it/s]
+疾病:  15%|█▌        | 1334/8808 [00:05<00:16, 446.64it/s]
+疾病:  16%|█▌        | 1385/8808 [00:05<00:16, 443.28it/s]
+疾病:  16%|█▋        | 1434/8808 [00:06<00:18, 400.49it/s]
+疾病:  18%|█▊        | 1552/8808 [00:06<00:12, 589.80it/s]
+疾病:  18%|█▊        | 1618/8808 [00:06<00:16, 437.08it/s]
+疾病:  19%|█▉        | 1679/8808 [00:06<00:15, 455.88it/s]
+疾病:  20%|█▉        | 1733/8808 [00:06<00:18, 380.00it/s]
+疾病:  20%|██        | 1778/8808 [00:06<00:19, 354.76it/s]
+疾病:  21%|██        | 1819/8808 [00:06<00:21, 328.85it/s]
+疾病:  21%|██        | 1856/8808 [00:07<00:20, 331.17it/s]
+疾病:  22%|██▏       | 1915/8808 [00:07<00:18, 373.49it/s]
+疾病:  23%|██▎       | 2000/8808 [00:07<00:13, 486.34it/s]
+疾病:  24%|██▍       | 2138/8808 [00:07<00:10, 662.53it/s]
+疾病:  25%|██▌       | 2208/8808 [00:07<00:12, 522.42it/s]
+疾病:  26%|██▌       | 2267/8808 [00:07<00:17, 375.98it/s]
+疾病:  26%|██▋       | 2314/8808 [00:08<00:19, 333.46it/s]
+疾病:  27%|██▋       | 2354/8808 [00:08<00:20, 316.23it/s]
+疾病:  27%|██▋       | 2421/8808 [00:08<00:17, 367.77it/s]
+疾病:  28%|██▊       | 2463/8808 [00:08<00:17, 370.34it/s]
+疾病:  28%|██▊       | 2504/8808 [00:08<00:16, 372.13it/s]
+疾病:  29%|██▉       | 2544/8808 [00:08<00:16, 372.17it/s]
+疾病:  29%|██▉       | 2585/8808 [00:08<00:16, 366.29it/s]
+疾病:  30%|██▉       | 2623/8808 [00:09<00:22, 274.92it/s]
+疾病:  30%|███       | 2666/8808 [00:09<00:20, 304.26it/s]
+疾病:  31%|███       | 2701/8808 [00:09<00:19, 312.40it/s]
+疾病:  31%|███       | 2736/8808 [00:09<00:18, 320.42it/s]
+疾病:  31%|███▏      | 2771/8808 [00:09<00:21, 283.35it/s]
+疾病:  32%|███▏      | 2809/8808 [00:09<00:20, 292.72it/s]
+疾病:  32%|███▏      | 2840/8808 [00:09<00:23, 259.20it/s]
+疾病:  33%|███▎      | 2930/8808 [00:09<00:15, 378.78it/s]
+疾病:  34%|███▎      | 2970/8808 [00:10<00:15, 372.42it/s]
+疾病:  35%|███▍      | 3062/8808 [00:10<00:12, 466.29it/s]
+疾病:  35%|███▌      | 3116/8808 [00:10<00:12, 467.43it/s]
+疾病:  36%|███▌      | 3163/8808 [00:10<00:12, 457.07it/s]
+疾病:  36%|███▋      | 3209/8808 [00:10<00:17, 328.89it/s]
+疾病:  37%|███▋      | 3247/8808 [00:10<00:18, 305.00it/s]
+疾病:  38%|███▊      | 3316/8808 [00:11<00:15, 365.95it/s]
+疾病:  38%|███▊      | 3356/8808 [00:11<00:17, 311.29it/s]
+疾病:  38%|███▊      | 3391/8808 [00:11<00:20, 266.37it/s]
+疾病:  39%|███▉      | 3422/8808 [00:11<00:19, 271.80it/s]
+疾病:  39%|███▉      | 3452/8808 [00:11<00:21, 249.99it/s]
+疾病:  40%|███▉      | 3480/8808 [00:11<00:20, 256.23it/s]
+疾病:  40%|███▉      | 3507/8808 [00:11<00:20, 256.09it/s]
+疾病:  40%|████      | 3534/8808 [00:11<00:20, 257.77it/s]
+疾病:  41%|████      | 3607/8808 [00:12<00:14, 348.36it/s]
+疾病:  41%|████▏     | 3642/8808 [00:12<00:16, 310.17it/s]
+疾病:  42%|████▏     | 3674/8808 [00:12<00:18, 279.97it/s]
+疾病:  42%|████▏     | 3732/8808 [00:12<00:14, 339.34it/s]
+疾病:  43%|████▎     | 3767/8808 [00:12<00:16, 306.82it/s]
+疾病:  44%|████▎     | 3837/8808 [00:12<00:13, 381.00it/s]
+疾病:  44%|████▍     | 3896/8808 [00:12<00:11, 413.69it/s]
+疾病:  45%|████▍     | 3939/8808 [00:13<00:12, 404.82it/s]
+疾病:  45%|████▌     | 3981/8808 [00:13<00:14, 331.06it/s]
+疾病:  46%|████▌     | 4042/8808 [00:13<00:12, 381.63it/s]
+疾病:  46%|████▋     | 4083/8808 [00:13<00:13, 346.05it/s]
+疾病:  47%|████▋     | 4120/8808 [00:13<00:14, 315.97it/s]
+疾病:  48%|████▊     | 4200/8808 [00:13<00:11, 395.60it/s]
+疾病:  48%|████▊     | 4241/8808 [00:13<00:11, 387.72it/s]
+疾病:  49%|████▊     | 4281/8808 [00:14<00:15, 293.59it/s]
+疾病:  49%|████▉     | 4320/8808 [00:14<00:14, 304.52it/s]
+疾病:  50%|████▉     | 4375/8808 [00:14<00:13, 336.68it/s]
+疾病:  50%|█████     | 4411/8808 [00:14<00:14, 308.22it/s]
+疾病:  50%|█████     | 4444/8808 [00:14<00:15, 283.11it/s]
+疾病:  51%|█████     | 4492/8808 [00:14<00:13, 321.82it/s]
+疾病:  51%|█████▏    | 4534/8808 [00:14<00:12, 336.49it/s]
+疾病:  52%|█████▏    | 4570/8808 [00:14<00:12, 339.00it/s]
+疾病:  52%|█████▏    | 4605/8808 [00:15<00:12, 339.90it/s]
+疾病:  53%|█████▎    | 4647/8808 [00:15<00:11, 349.59it/s]
+疾病:  53%|█████▎    | 4683/8808 [00:15<00:11, 349.95it/s]
+疾病:  54%|█████▍    | 4740/8808 [00:15<00:10, 392.76it/s]
+疾病:  54%|█████▍    | 4792/8808 [00:15<00:09, 413.99it/s]
+疾病:  55%|█████▌    | 4856/8808 [00:15<00:08, 443.74it/s]
+疾病:  56%|█████▌    | 4901/8808 [00:15<00:10, 355.85it/s]
+疾病:  56%|█████▌    | 4939/8808 [00:15<00:12, 320.99it/s]
+疾病:  56%|█████▋    | 4973/8808 [00:16<00:11, 320.76it/s]
+疾病:  57%|█████▋    | 5007/8808 [00:16<00:15, 242.00it/s]
+疾病:  57%|█████▋    | 5056/8808 [00:16<00:13, 278.51it/s]
+疾病:  58%|█████▊    | 5089/8808 [00:16<00:13, 285.85it/s]
+疾病:  59%|█████▊    | 5155/8808 [00:16<00:10, 345.82it/s]
+疾病:  59%|█████▉    | 5192/8808 [00:16<00:10, 343.47it/s]
+疾病:  59%|█████▉    | 5228/8808 [00:16<00:10, 336.77it/s]
+疾病:  60%|█████▉    | 5282/8808 [00:17<00:09, 362.80it/s]
+疾病:  60%|██████    | 5319/8808 [00:17<00:10, 317.82it/s]
+疾病:  61%|██████    | 5363/8808 [00:17<00:10, 340.93it/s]
+疾病:  62%|██████▏   | 5421/8808 [00:17<00:08, 384.88it/s]
+疾病:  62%|██████▏   | 5463/8808 [00:17<00:08, 387.58it/s]
+疾病:  62%|██████▏   | 5503/8808 [00:17<00:09, 341.60it/s]
+疾病:  64%|██████▎   | 5615/8808 [00:17<00:05, 532.36it/s]
+疾病:  64%|██████▍   | 5673/8808 [00:17<00:07, 427.53it/s]
+疾病:  65%|██████▍   | 5722/8808 [00:18<00:09, 309.12it/s]
+疾病:  65%|██████▌   | 5762/8808 [00:18<00:11, 275.20it/s]
+疾病:  66%|██████▌   | 5802/8808 [00:18<00:10, 292.39it/s]
+疾病:  67%|██████▋   | 5885/8808 [00:18<00:07, 381.48it/s]
+疾病:  67%|██████▋   | 5933/8808 [00:18<00:07, 390.69it/s]
+疾病:  68%|██████▊   | 5977/8808 [00:18<00:07, 393.30it/s]
+疾病:  68%|██████▊   | 6020/8808 [00:19<00:07, 395.12it/s]
+疾病:  69%|██████▉   | 6062/8808 [00:19<00:09, 293.06it/s]
+疾病:  69%|██████▉   | 6097/8808 [00:19<00:09, 278.72it/s]
+疾病:  70%|██████▉   | 6129/8808 [00:19<00:09, 283.71it/s]
+疾病:  70%|██████▉   | 6160/8808 [00:19<00:09, 283.92it/s]
+疾病:  70%|███████   | 6191/8808 [00:19<00:11, 235.69it/s]
+疾病:  71%|███████   | 6217/8808 [00:19<00:11, 220.25it/s]
+疾病:  71%|███████   | 6247/8808 [00:20<00:10, 238.03it/s]
+疾病:  71%|███████   | 6273/8808 [00:20<00:10, 241.47it/s]
+疾病:  72%|███████▏  | 6320/8808 [00:20<00:08, 291.31it/s]
+疾病:  72%|███████▏  | 6351/8808 [00:20<00:09, 259.71it/s]
+疾病:  72%|███████▏  | 6379/8808 [00:20<00:12, 198.16it/s]
+疾病:  73%|███████▎  | 6402/8808 [00:20<00:12, 186.86it/s]
+疾病:  73%|███████▎  | 6424/8808 [00:20<00:13, 179.15it/s]
+疾病:  73%|███████▎  | 6444/8808 [00:21<00:15, 153.38it/s]
+疾病:  74%|███████▎  | 6485/8808 [00:21<00:11, 204.47it/s]
+疾病:  74%|███████▍  | 6520/8808 [00:21<00:10, 218.61it/s]
+疾病:  74%|███████▍  | 6545/8808 [00:21<00:10, 206.07it/s]
+疾病:  75%|███████▍  | 6592/8808 [00:21<00:08, 258.47it/s]
+疾病:  75%|███████▌  | 6620/8808 [00:21<00:12, 170.99it/s]
+疾病:  75%|███████▌  | 6643/8808 [00:22<00:12, 168.99it/s]
+疾病:  76%|███████▌  | 6667/8808 [00:22<00:12, 169.18it/s]
+疾病:  76%|███████▌  | 6687/8808 [00:22<00:14, 149.89it/s]
+疾病:  76%|███████▌  | 6704/8808 [00:22<00:17, 123.25it/s]
+疾病:  76%|███████▋  | 6721/8808 [00:22<00:15, 131.69it/s]
+疾病:  76%|███████▋  | 6736/8808 [00:22<00:15, 134.46it/s]
+疾病:  77%|███████▋  | 6751/8808 [00:22<00:15, 136.45it/s]
+疾病:  77%|███████▋  | 6766/8808 [00:23<00:14, 138.24it/s]
+疾病:  77%|███████▋  | 6782/8808 [00:23<00:15, 130.12it/s]
+疾病:  77%|███████▋  | 6825/8808 [00:23<00:10, 196.43it/s]
+疾病:  78%|███████▊  | 6865/8808 [00:23<00:08, 233.20it/s]
+疾病:  78%|███████▊  | 6889/8808 [00:23<00:08, 227.81it/s]
+疾病:  78%|███████▊  | 6913/8808 [00:23<00:10, 185.56it/s]
+疾病:  79%|███████▊  | 6935/8808 [00:23<00:09, 191.21it/s]
+疾病:  79%|███████▉  | 6965/8808 [00:23<00:08, 212.83it/s]
+疾病:  79%|███████▉  | 6988/8808 [00:24<00:08, 212.85it/s]
+疾病:  80%|████████  | 7051/8808 [00:24<00:05, 321.82it/s]
+疾病:  80%|████████  | 7086/8808 [00:24<00:05, 303.51it/s]
+疾病:  81%|████████  | 7118/8808 [00:24<00:06, 265.60it/s]
+疾病:  82%|████████▏ | 7207/8808 [00:24<00:03, 418.63it/s]
+疾病:  83%|████████▎ | 7283/8808 [00:24<00:03, 473.88it/s]
+疾病:  83%|████████▎ | 7334/8808 [00:24<00:03, 461.74it/s]
+疾病:  84%|████████▍ | 7401/8808 [00:24<00:02, 486.62it/s]
+疾病:  85%|████████▍ | 7484/8808 [00:25<00:02, 525.56it/s]
+疾病:  86%|████████▌ | 7538/8808 [00:25<00:03, 420.55it/s]
+疾病:  86%|████████▌ | 7584/8808 [00:25<00:03, 381.99it/s]
+疾病:  87%|████████▋ | 7646/8808 [00:25<00:02, 419.32it/s]
+疾病:  87%|████████▋ | 7691/8808 [00:25<00:02, 382.52it/s]
+疾病:  88%|████████▊ | 7733/8808 [00:25<00:02, 377.80it/s]
+疾病:  89%|████████▉ | 7856/8808 [00:25<00:01, 560.76it/s]
+疾病:  90%|████████▉ | 7915/8808 [00:26<00:02, 414.32it/s]
+疾病:  91%|█████████ | 7983/8808 [00:26<00:01, 447.28it/s]
+疾病:  91%|█████████ | 8034/8808 [00:26<00:01, 443.90it/s]
+疾病:  92%|█████████▏| 8108/8808 [00:26<00:01, 486.69it/s]
+疾病:  93%|█████████▎| 8160/8808 [00:26<00:01, 401.31it/s]
+疾病:  93%|█████████▎| 8205/8808 [00:26<00:01, 370.02it/s]
+疾病:  94%|█████████▎| 8245/8808 [00:27<00:01, 306.59it/s]
+疾病:  94%|█████████▍| 8279/8808 [00:27<00:01, 305.55it/s]
+疾病:  95%|█████████▌| 8372/8808 [00:27<00:01, 412.40it/s]
+疾病:  96%|█████████▌| 8416/8808 [00:27<00:01, 369.72it/s]
+疾病:  96%|█████████▌| 8455/8808 [00:27<00:00, 368.40it/s]
+疾病:  96%|█████████▋| 8494/8808 [00:27<00:00, 363.21it/s]
+疾病:  97%|█████████▋| 8532/8808 [00:27<00:00, 297.68it/s]
+疾病:  98%|█████████▊| 8614/8808 [00:28<00:00, 383.97it/s]
+疾病:  98%|█████████▊| 8655/8808 [00:28<00:00, 386.23it/s]
+疾病:  99%|█████████▉| 8747/8808 [00:28<00:00, 471.12it/s]
+疾病: 100%|█████████▉| 8795/8808 [00:28<00:00, 385.03it/s]
+疾病: 100%|██████████| 8808/8808 [00:28<00:00, 308.27it/s]
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:238 - 
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:239 - =============================================
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:240 - PostgreSQL 数据导入完成
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:241 - =============================================
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:242 -   科室:             54 个
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:243 -   症状:           5998 种
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:244 -   药品:           3828 种
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:245 -   疾病:              0 条
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:246 -   疾病-症状关联:      0 条
+2026-11-29 19:02:10.270 | INFO     | scripts.init_postgres:import_data:247 -   疾病-药品关联:      0 条
+2026-11-29 19:02:10.271 | INFO     | scripts.init_postgres:import_data:248 - 实体类型 | 当前数量
+2026-11-29 19:02:10.272 | INFO     | scripts.init_postgres:import_data:251 - departments | 54
+2026-11-29 19:02:10.273 | INFO     | scripts.init_postgres:import_data:251 - symptoms | 5998
+2026-11-29 19:02:10.274 | INFO     | scripts.init_postgres:import_data:251 - drugs | 3828
+2026-11-29 19:02:10.285 | INFO     | scripts.init_postgres:import_data:251 - diseases | 8807
+2026-11-29 19:02:10.294 | INFO     | scripts.init_postgres:import_data:251 - disease_symptoms | 54707
+2026-11-29 19:02:10.306 | INFO     | scripts.init_postgres:import_data:251 - disease_drugs | 74119
+____________________________ test_supervisor_agent ____________________________
+---------------------------- Captured stdout call -----------------------------
+你好，雷丰阳！很高兴为您服务 😊
+
+请问今天有什么我可以帮您的吗？如果您有任何身体不适、需要解读体检报告，或者想了解某些疾病和用药知识，都可以随时告诉我哦。
+______________________________ test_agent_memory ______________________________
+---------------------------- Captured stdout call -----------------------------
+🔧执行：保存长期记忆：用户的名字是雷丰阳 
+
+第一轮回复：你好，雷丰阳！很高兴认识你 😊
+
+我是天宫医疗的智能总助手，可以为你提供以下服务：
+
+- 🩺 **智慧问诊**：身体不适时帮你分析症状、推荐科室
+- 📋 **报告解读**：帮你解读检验报告、影像报告中的关键指标
+- 💊 **药物咨询**：用药建议、药物相互作用查询
+- 📚 **医学知识**：疾病知识、治疗方案、健康科普
+
+请问有什么可以帮到你的吗？
+🔧执行：搜索长期记忆：用户的名字是谁; 用户id：1123
+第二轮回复：你是**雷丰阳**呀！😊
+
+请问有什么医疗健康方面的问题需要我帮忙吗？
+第三轮回复：您是雷丰阳呀！😊 
+
+看您连续问了好几次，是不是遇到了什么特殊情况，或者有什么我可以帮到您的具体事情呢？无论是身体哪里不舒服需要问诊，还是有体检报告需要解读，或者只是想了解一下健康知识，都可以随时跟我说哦。我随时准备为您提供帮助！
+_____________________ test_agent_summarization_middleware _____________________
+---------------------------- Captured stdout call -----------------------------
+
+【轮1】回复：你好，雷丰阳！很高兴再次见到你 😊
+
+我是天宫医疗的智能总助手。请问今天有什么医疗健康方面的问题需要我帮忙吗？无论是身体不适需要问诊、解读体检报告，还是咨询用药和医学知识，都可以随时告诉我哦！
+
+【轮2】回复：你好，雷丰阳！这是一个简单的 Python 加法函数：
+
+```python
+def add(a, b):
+    """
+    计算两个数的和
+    :param a: 第一个数字
+    :param b: 第二个数字
+    :return: 返回 a 和 b 的和
+    """
+    return a + b
+
+# 使用示例
+result = add(3, 5)
+print(f"计算结果是: {result}")  # 输出: 计算结果是: 8
+```
+
+虽然我可以帮你写一些简单的代码，但我的主要专长还是在**医疗健康**领域哦！如果有任何身体不适、报告解读、用药咨询或医学知识方面的问题，随时欢迎向我提问！😊
+
+【轮3】回复：雷丰阳，这是为您增加了浮点数及数字字符串兼容性的版本。同时，我还加入了简单的异常处理和智能返回类型（如果计算结果是整数则返回 `int`，否则返回 `float`），让函数更加健壮：
+
+```python
+def add(a, b):
+    """
+    计算两个数的和，支持整数、浮点数以及数字形式的字符串
+    """
+    try:
+        # 转换为浮点数进行计算，兼容多种输入形式
+        result = float(a) + float(b)
+        
+        # 智能类型转换：如果结果是整数，则返回 int，否则返回 float
+        if result.is_integer():
+            return int(result)
+        return result
+        
+    except (ValueError, TypeError):
+        return "错误：请输入有效的数字或数字字符串"
+
+# 测试示例
+print(add(3, 5))          # 输出: 8 (int)
+print(add(3.5, 2.5))      # 输出: 6 (int)
+print(add(3.14, 2.1))     # 输出: 5.24 (float)
+print(add("10", "20.5"))  # 输出: 30.5 (float)
+print(add("abc", 5))      # 输出: 错误：请输入有效的数字或数字字符串
+```
+
+写代码虽然没问题，但我的主业还是您的**健康管家**哦！如果有任何身体不适、体检报告解读、用药咨询或医学知识方面的疑问，随时欢迎找我！😊
+
+【轮4】回复：雷丰阳，这是为您进一步完善了精细化异常捕获和结构化日志记录的版本。
+
+在这个版本中，我们采用了“非中断式”的失败处理策略：不直接抛出异常导致程序崩溃，而是分别捕获 `ValueError`、`TypeError` 以及通用的 `Exception`，通过 `logging` 模块记录详细错误，并返回友好的中文错误提示，确保程序的优雅降级。
+
+```python
+import logging
+
+# 配置简单的日志输出（实际项目中可统一配置）
+logging.basicConfig(level=logging.ERROR, format='%(levelname)s: %(message)s')
+
+def add(a, b):
+    """返回两个数的和，支持整数、浮点数及数字字符串，包含精细化异常捕获"""
+    try:
+        num_a = float(a)
+        num_b = float(b)
+        result = num_a + num_b
+        
+        # 智能返回类型
+        if result.is_integer():
+            return int(result)
+        return result
+        
+    except ValueError:
+        error_msg = f"值错误：输入的内容无法转换为数字 (a='{a}', b='{b}')"
+        logging.error(error_msg)
+        return error_msg
+        
+    except TypeError:
+        error_msg = f"类型错误：传入了不支持的数据类型 (a={type(a).__name__}, b={type(b).__name__})"
+        logging.error(error_msg)
+        return error_msg
+        
+    except Exception as e:
+        error_msg = f"发生未知错误：{e}"
+        logging.error(error_msg)
+        return error_msg
+
+# 测试示例
+print(add(3, 5))          # 输出: 8
+print(add(3.14, 2.1))     # 输出: 5.24
+print(add("10", "abc"))   # 触发 ValueError，记录日志并返回错误提示
+print(add([1], 5))        # 触发 TypeError，记录日志并返回错误提示
+```
+
+代码部分已经为您搞定啦！不过别忘了，我的主业还是您的**健康管家**哦。如果您或家人有任何身体不适、需要解读体检报告、咨询用药安全或是了解医学知识，随时欢迎向我提问！😊
+=========================== short test summary info ===========================
+PASSED test/inquiry/test_adapters.py::test_neo4j_graph_repo_returns_jaccard_ranked_candidates
+PASSED test/inquiry/test_adapters.py::test_milvus_symptom_index_maps_fever_to_standard_term
+PASSED test/inquiry/test_consultation_repo.py::test_consultation_repo_loads_patient_and_updates_anonymous_record
+PASSED test/inquiry/test_e2e.py::test_real_inquiry_books_for_demo_patient_two
+PASSED test/test_init_postgres.py::test_postgres_import_is_idempotent
+PASSED test/test_supervisor_agent.py::test_supervisor_agent
+PASSED test/test_supervisor_agent.py::test_agent_memory
+PASSED test/test_supervisor_agent.py::test_agent_summarization_middleware
+FAILED test/test_supervisor_agent.py::test_agent_store - AssertionError: 长期...
+1 failed, 8 passed, 133 deselected, 5 warnings in 814.48s (0:13:34)

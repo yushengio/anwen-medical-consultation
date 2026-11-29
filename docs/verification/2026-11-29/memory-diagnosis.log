@@ -1,0 +1,7 @@
+验证配置：DB_NAME=tiangong_v2; REDIS_PORT=16379; MINIO_ENDPOINT=localhost:19000; MILVUS_PORT=19530; LLM_PROVIDER=dashscope
+共享测试用户2244历史条数： 33 新冠： 14 樱桃： 17
+Top 1 score 0.556137204170227 content 用户张三对樱桃过敏
+Top 2 score 0.5507311820983887 content 用户张三对樱桃过敏
+Top 3 score 0.5441374778747559 content 张三对樱桃过敏
+Top 4 score 0.5432012677192688 content 张三对樱桃过敏
+Top 5 score 0.5413327217102051 content 张三对樱桃过敏

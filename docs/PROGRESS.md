@@ -262,3 +262,495 @@
 - 修复后 5 passed；`pytest -m "not integration" -q` 138 passed / 9 deselected；`ruff check src scripts test` All checks passed。
 - 真实重跑 `scripts/demo_inquiry.py --patient-id 2`（自动输入原脚本，真实模型/存储）：CLARIFY round=1 → CLARIFY round=2 → CLARIFY round=3 → SYMPTOM_CONFIRM round=4；确认“发烧、头痛”，没有记录写入或提前结束。完整输出在末尾补验证第 6 步保留。
 - Commit：本节所在 `VERIFY-1:` 提交。环境：独立数据库 tiangong_v2，所有端口和凭据只通过进程环境变量传入，未修改 .env。
+
+## 补验证（2026-11-29）
+
+本轮范围仅为真实环境补验证；唯一代码修复是对话 B 实际暴露的泛化症状边界，已先复现、后修复，单独提交 `d1ecbe01c1524738daee742b5a118a7e0f463da0`（VERIFY-1）。本记录及输出附件所在的最终提交以 `VERIFY:` 开头，可用 `git log -1 --format=%H -- docs/verification/2026-11-29` 精确定位。
+
+原目录 `D:/Desktop/项目/tiangong-agent` 有用户维护的需求文档改动；没有提交、覆盖或暂存这些内容。为满足步骤 0 的干净工作区要求，从 HEAD `48aae3f` 建立干净 worktree `C:/Users/14343/.codex/worktrees/verify-tiangong/tiangong-agent`，分支 `codex/verify-tiangong-20261129`。所有下述命令均在该目录执行，Python 来自 `D:/App/miniconda3/envs/tiangong/python.exe`。
+
+`V` 是临时命令包装：显式读取原 `.env` 到 Settings，再仅向子进程环境传递配置，覆盖 `DB_NAME=tiangong_v2`，等价于逐条设置进程环境变量后运行 Python；没有把 `.env` 复制到 worktree，更没有修改它。具体包装及非交互驱动说明见 [environment-runner.md](verification/2026-11-29/environment-runner.md)。以下结论仅针对实际执行范围；环境失败保留原结果。
+
+### 0. 前置检查 — 通过
+
+实际命令：
+
+```powershell
+git status --porcelain
+git switch -c codex/verify-tiangong-20261129
+D:/App/miniconda3/envs/tiangong/python.exe -m ruff check src scripts test
+D:/App/miniconda3/envs/tiangong/python.exe -m pytest -m 'not integration' -q
+```
+
+输出节选（执行先后顺序）：
+
+```text
+[git status --porcelain 无输出，工作区干净]
+Switched to a new branch 'codex/verify-tiangong-20261129'
+All checks passed!
+133 passed, 9 deselected in 7.28s
+```
+
+代码修复后又运行同一组离线命令，结果 `138 passed, 9 deselected in 6.53s`，Ruff `All checks passed!`。
+
+### 1. 新数据库 — 通过
+
+```powershell
+docker exec tiangong-postgres psql -U medical -d postgres -tAc "SELECT datname FROM pg_database WHERE datname='tiangong_v2'"
+docker exec tiangong-postgres psql -U medical -d postgres -c 'CREATE DATABASE tiangong_v2'
+```
+
+输出：存在检查无行，创建命令返回 `CREATE DATABASE`。全部需要数据库的后续命令显式使用 `DB_NAME=tiangong_v2`，没有在 medical_db 上执行迁移、seed 或清理。
+
+### 2. 迁移往返 — 通过
+
+实际命令：`V -m alembic upgrade head` → `V -m alembic check` → `V -m alembic downgrade base` → `V -m alembic upgrade head`；各命令退出 0。
+
+```text
+Running upgrade  -> 0001, initial
+Running upgrade 0001 -> 0002, consultation status
+No new upgrade operations detected.
+Running downgrade 0002 -> 0001, consultation status
+Running downgrade 0001 -> , initial
+Running upgrade  -> 0001, initial
+Running upgrade 0001 -> 0002, consultation status
+```
+
+运行 `docker exec tiangong-postgres psql -U medical -d tiangong_v2 -c "SELECT column_name,data_type,is_nullable FROM information_schema.columns WHERE table_name='consultations' AND column_name IN ('status','inquiry_result','appointment_info','patient_id') ORDER BY column_name"`：
+
+```text
+appointment_info | jsonb             | YES
+inquiry_result   | jsonb             | YES
+patient_id       | bigint            | YES
+status           | character varying | NO
+(4 rows)
+```
+
+对旧 medical_db 仅执行只读 `SELECT version_num FROM alembic_version`，开始及结束都返回 `24a6b7ecd98f`，未更改旧库。
+
+### 3. 一键初始化与比例 — 通过（复用已有完整症状索引）
+
+依次实际运行：`V scripts/bootstrap.py` → 数量快照 → `V scripts/bootstrap.py` → 数量快照 → `V scripts/verify_data.py`。两次 bootstrap 和 verify_data 都退出 0，未使用 --skip-embedding。
+
+完整输出：[第一次 bootstrap](verification/2026-11-29/bootstrap-1.log)、[第二次 bootstrap](verification/2026-11-29/bootstrap-2.log)、[第一次数量](verification/2026-11-29/counts-1.log)、[第二次数量](verification/2026-11-29/counts-2.log)。数量快照用真实 SQL 表计数、Neo4j label/type 计数和 Milvus get_collection_stats，JSON 比较结果 `两次数量快照完全一致：True`。没有清除共享图谱或已有索引。
+
+| 步骤 | 第一次耗时 | 第二次耗时 |
+|---|---:|---:|
+| 检查五个中间件 | 0.34s | 0.34s |
+| 数据库迁移 | 2.47s | 2.16s |
+| 下载医学数据 | 5.43s | 0.52s |
+| 导入 PostgreSQL | 122.61s | 38.91s |
+| 导入 Neo4j | 66.87s | 48.68s |
+| 建立症状向量索引 | 6.05s | 6.66s |
+| 生成演示数据 | 1.35s | 1.41s |
+| 校验数据 | 0.35s | 0.33s |
+
+实际向量步骤输出（两次相同）：
+
+```text
+[INFO] collection 'symptom_index' 已存在，跳过创建。
+[INFO] 从 Neo4j 获取到 5998 个症状节点。
+[INFO] 已存在 5998 个症状，待新增 0 个。
+Symptom | 5998
+初始化完成
+```
+
+因此本项证明两次 bootstrap 的索引复用、完整数量和真实查询可用；没有删除索引来强行验证从空建立，也没有假称这两次执行了 5,998 条新 Embedding 请求。第 4 步 Milvus 真实语义查询测试另有实际 Embedding 调用。
+
+两次之后各业务表/节点/关系/向量数量（完全一致）：
+
+| PostgreSQL 表 | 第一次 | 第二次 |
+|---|---:|---:|
+| alembic_version | 1 | 1 |
+| consultations | 2000 | 2000 |
+| departments | 54 | 54 |
+| disease_drugs | 74119 | 74119 |
+| disease_symptoms | 54707 | 54707 |
+| diseases | 8807 | 8807 |
+| drug_details | 0 | 0 |
+| drugs | 3828 | 3828 |
+| knowledge_feedback | 0 | 0 |
+| knowledge_notifications | 0 | 0 |
+| patients | 203 | 203 |
+| symptoms | 5998 | 5998 |
+
+| Neo4j 节点 | 第一次 | 第二次 |
+|---|---:|---:|
+| Check | 3353 | 3353 |
+| Department | 54 | 54 |
+| Disease | 8807 | 8807 |
+| Drug | 3828 | 3828 |
+| Food | 4746 | 4746 |
+| Symptom | 5998 | 5998 |
+
+| Neo4j 关系 | 第一次 | 第二次 |
+|---|---:|---:|
+| ACOMPANY_WITH | 12024 | 12024 |
+| BELONGS_TO | 16781 | 16781 |
+| COMMON_DRUG | 14647 | 14647 |
+| DO_EAT | 40221 | 40221 |
+| HAS_SYMPTOM | 54710 | 54710 |
+| NEED_CHECK | 39418 | 39418 |
+| NO_EAT | 22239 | 22239 |
+| RECOMMEND_DRUG | 59465 | 59465 |
+
+| Milvus 向量 | 第一次 | 第二次 |
+|---|---:|---:|
+| symptom_index | 5998 | 5998 |
+
+独立 `V scripts/verify_data.py` 实际输出：
+
+```text
+通过 | PostgreSQL 与 Neo4j 疾病数一致且均大于 8000 | PostgreSQL=8807, Neo4j=8807
+通过 | PostgreSQL 与 Neo4j 症状数一致 | PostgreSQL=5998, Neo4j=5998
+通过 | 四类必需关系均大于 0 | {'HAS_SYMPTOM': 54710, 'BELONGS_TO': 16781, 'NEED_CHECK': 39418, 'ACOMPANY_WITH': 12024}
+通过 | 演示患者 1、2、3 均存在 | [1, 2, 3]
+通过 | 常见疾病的症状、科室、检查均有结果 | 疾病=感冒
+通过 | Redis 可连接
+通过 | MinIO 可连接
+通过 | Milvus 症状索引数量与症状表一致 | Milvus=5998, PostgreSQL=5998
+```
+
+SQL 命令：`docker exec tiangong-postgres psql -U medical -d tiangong_v2 -c "SELECT count(*) AS patients FROM patients; SELECT status,urgency_level,count(*) FROM consultations WHERE session_id LIKE 'seed-%' GROUP BY status,urgency_level ORDER BY status,urgency_level; SELECT count(*) AS seed_total,count(*) FILTER (WHERE (status='emergency') <> (urgency_level='emergency')) AS emergency_mismatch FROM consultations WHERE session_id LIKE 'seed-%'"`。
+
+```text
+patients = 203
+booked    | normal    | 1206
+booked    | urgent    | 194
+declined  | normal    | 434
+declined  | urgent    | 66
+emergency | emergency | 100
+seed_total = 2000
+emergency_mismatch = 0
+```
+
+由实际分组结果：normal=1206+434=1640，urgent=194+66=260，emergency=100；急症状态互为充要，declined 中 urgency 并非全 urgent。
+
+### 4. 集成测试 — 失败（8 passed / 1 failed，失败如实保留）
+
+实际命令：`V -m pytest -m integration -q -rA --junitxml=<临时目录>/integration.xml`，不隔离或替换原长期记忆集合、不改任何测试，退出 1。
+
+```text
+1 failed, 8 passed, 133 deselected, 5 warnings in 814.48s (0:13:34)
+FAILED test/test_supervisor_agent.py::test_agent_store
+```
+
+完整输出及逐项机器结果：[integration.log](verification/2026-11-29/integration.log)、[integration.xml](verification/2026-11-29/integration.xml)。
+
+| 用例 | 结论 | 实测耗时 |
+|---|---|---:|
+| `test.inquiry.test_adapters::test_neo4j_graph_repo_returns_jaccard_ranked_candidates` | 通过 | 0.051s |
+| `test.inquiry.test_adapters::test_milvus_symptom_index_maps_fever_to_standard_term` | 通过 | 1.082s |
+| `test.inquiry.test_consultation_repo::test_consultation_repo_loads_patient_and_updates_anonymous_record` | 通过 | 0.196s |
+| `test.inquiry.test_e2e::test_real_inquiry_books_for_demo_patient_two` | 通过 | 400.571s |
+| `test.test_init_postgres::test_postgres_import_is_idempotent` | 通过 | 70.255s |
+| `test.test_supervisor_agent::test_supervisor_agent` | 通过 | 18.788s |
+| `test.test_supervisor_agent::test_agent_memory` | 通过 | 146.732s |
+| `test.test_supervisor_agent::test_agent_summarization_middleware` | 通过 | 129.637s |
+| `test.test_supervisor_agent::test_agent_store` | 失败 | 38.628s |
+
+失败输出节选：
+
+```text
+AssertionError: 长期记忆应能跨会话检索到新冠病史
+实际回复：根据我的记录，您的历史信息如下：
+- **过敏史**：您对**樱桃**过敏。
+目前暂未记录到其他病史信息。
+```
+
+失败分析：真实模型已执行病史/过敏史写入，但固定测试用户 `2244` 的共享长期记忆积累重复记录，向量 Top-5 被过敏史占满；只读真实查询见 [memory-diagnosis.log](verification/2026-11-29/memory-diagnosis.log)：
+
+```text
+共享测试用户2244历史条数：33 新冠：14 樱桃：17
+Top 1 score 0.556137204170227 content 用户张三对樱桃过敏
+Top 2 score 0.5507311820983887 content 用户张三对樱桃过敏
+Top 3 score 0.5441374778747559 content 张三对樱桃过敏
+Top 4 score 0.5432012677192688 content 张三对樱桃过敏
+Top 5 score 0.5413327217102051 content 张三对樱桃过敏
+```
+
+结论是本轮现有共享数据下确实失败；没有改模型/测试绕过，没有清理历史记忆，没有改长期记忆业务逻辑。5 条警告为已有 Pydantic context 序列化 warning，非本轮功能改动。
+
+### 5. 独立真实模型 e2e — 通过（DashScope）
+
+命令：`V -m pytest -m integration test/inquiry/test_e2e.py -s -q`，退出 0。[完整真实对话和测试输出](verification/2026-11-29/e2e.log)。
+
+```text
+LLM_PROVIDER=dashscope
+[真实问诊完成，进入 AWAIT_BOOKING，患者回复“需要”]
+预约号：APT5B604A38
+就诊科室：内科
+挂号费：30 元
+（演示系统，模拟挂号）
+1 passed in 348.64s (0:05:48)
+```
+
+该测试实际断言 booked 数据库记录及非空科室，并清理自身 e2e 记录。未遇到 403，因此没有切换 DeepSeek。此命令在 VERIFY-1 修复前运行；修复后真实 B 和完整 HTTP 问诊链路另已验证，未把旧运行伪称为修复后 e2e。
+
+### 6. 两个已修 bug 的真实回归 — A 通过；B 首次失败、修复后通过
+
+命令：`V <临时目录>/demo_driver.py A`、`V <临时目录>/demo_driver.py B`。驱动非交互运行原 `scripts/demo_inquiry.py --patient-id 2`，只提供输入并观察真实结果。完整原始输出：[A 第一次](verification/2026-11-29/dialogue-A-1.log)、[B 首次失败](verification/2026-11-29/dialogue-B.log)、[B 修复后](verification/2026-11-29/dialogue-B-fixed.log)。以下原样贴出所有患者输入与系统完整回复（去掉重复 SQL/节点日志，原始日志在上述链接）。
+
+对话 A，第一次就走到挂号，无需重试；输入“不要挂号”后没有预约号，记录 `[4004, "declined", "normal", null]`：
+
+```text
+患者：我头疼发烧两天了，还流鼻涕、嗓子疼、咳嗽
+系统：我再问您几个症状，您看有没有：
+① 发烧并发冷
+② 嗓子干、发烫
+③ 搏动性头痛
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=1]
+
+患者：您刚才问的这些症状都有
+系统：我再问您几个症状，您看有没有：
+① 情绪性感冒
+② 浑身忽冷忽热
+③ 恶寒
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=2]
+
+患者：您刚才问的这些症状都有
+系统：我再问您几个症状，您看有没有：
+① 背心冷
+② 鼻痒
+③ 咽喉部充血
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=3]
+
+患者：您刚才问的这些症状都有
+系统：我再问您几个症状，您看有没有：
+① 失音
+② 畏寒
+③ 喉部有痰
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=4]
+
+患者：您刚才问的这些症状都有
+系统：我再问您几个症状，您看有没有：
+① 外寒内热
+② 小儿发烧后身上起红点
+③ 扁桃体发炎
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=5]
+
+患者：您刚才问的这些症状都有
+系统：我再问您几个症状，您看有没有：
+① 风寒咳嗽
+② 感染性发热
+③ 低热
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=6]
+
+患者：您刚才问的这些症状都有
+系统：我再问您几个症状，您看有没有：
+① 呼吸困难
+② 无力
+③ 肌肉疼
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=7]
+
+患者：您刚才问的这些症状都有
+系统：我再问您几个症状，您看有没有：
+① 小儿鼻塞
+② 没力气
+③ 发热伴咳嗽、咯...
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=8]
+
+患者：您刚才问的这些症状都有
+系统：我再问您几个症状，您看有没有：
+① 咳铁锈色痰
+② 胸痛
+③ 咯血伴呛咳
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=9]
+
+患者：您刚才问的这些症状都有
+系统：我再问您几个症状，您看有没有：
+① 老打喷嚏
+② 恶病质面容
+③ 消瘦
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=10]
+
+患者：您刚才问的这些症状都有
+系统：根据您描述的症状（发烧、流鼻涕、咳嗽、头痛、喉咙痛、发热伴寒战、咽喉干燥及灼热感、搏动性头痛、情绪性感冒、浑身忽冷忽热、恶寒、背心冷、鼻痒、咽喉部充血、失音、畏寒、喉部有痰、外寒内热、小儿发烧后身上起红点、扁桃体发炎、风寒咳嗽、感染性发热、低热、呼吸困难、无力、肌肉酸痛、小儿鼻塞、乏力、发热伴咳嗽、咯...、咳铁锈色痰、胸痛、咯血伴呛咳、打喷嚏、恶病质面容、消瘦），初步分析如下：
+
+· 可能相关的疾病：下呼吸道感染（可能性：较低）
+· 需要一并排除：风寒感冒、急性喉炎、风寒、感冒
+· 建议就诊科室：呼吸内科
+· 可能需要的检查：胸部平片、血常规、肺和胸膜叩诊、肺和胸膜听诊
+· 信息有限，建议就诊后进一步确认
+
+简要说明：患者出现咳嗽、咳铁锈色痰、咯血、呼吸困难及胸痛等典型呼吸道症状，并伴有发热、寒战、乏力等全身感染表现。这些症状提示可能存在下呼吸道感染等呼吸系统病变。呼吸内科专门诊治气管、支气管及肺部等疾病，建议前往该科室进行专业评估与检查，以明确病因。
+
+以上内容由 AI 根据您描述的症状生成，仅供分诊参考，不能作为诊断依据，请以医生面诊结果为准。如果症状加重，请立即就医。
+
+需要我现在帮您预约呼吸内科吗？请回复“需要”或“不用”。
+[phase=AWAIT_BOOKING round=10]
+
+患者：不要挂号
+系统：好的，您可以随时回来预约。如果症状加重，请及时就医。
+[phase=END round=10]
+
+数据库原始读取结果：[[4004, "declined", "normal", null]]
+```
+
+对话 B 首次失败：
+
+```text
+患者：不舒服
+系统：根据您描述的症状，我暂时无法在知识库中找到匹配的疾病。
+
+这可能是因为症状较为罕见，或者需要更多信息。
+建议您直接前往医院就诊，由医生进行面诊判断。
+[phase=END round=0]
+
+数据库原始读取结果：[[4005, "no_match", "normal", null]]
+```
+
+真实输出把“不舒服”提取为泛化的“不适”，当作未匹配的具体症状，首轮 no_match / END，导致后续消息未能继续。按“发现代码缺陷先测试再修复”执行 VERIFY-1：新增五个复现用例实际 `5 failed`，只过滤五个泛化词，修后 `5 passed`；全部离线 `138 passed, 9 deselected`，Ruff 通过，独立提交 `d1ecbe0`。未修改原断言、未重构。
+
+修复后新会话对话 B 完整输出：
+
+```text
+患者：不舒服
+系统：请您再描述一下具体不舒服的部位、感觉和持续时间。
+[phase=CLARIFY round=1]
+
+患者：不舒服
+系统：请您再描述一下具体不舒服的部位、感觉和持续时间。
+[phase=CLARIFY round=2]
+
+患者：不舒服
+系统：请您再描述一下具体不舒服的部位、感觉和持续时间。
+[phase=CLARIFY round=3]
+
+患者：哦对了我头疼发烧
+系统：我再问您几个症状，您看有没有：
+① 发热伴淋巴结肿...
+② 咯血
+③ 流鼻涕
+有的话告诉我哪些有，没有的不用说。
+[phase=SYMPTOM_CONFIRM round=4]
+
+数据库原始读取结果：[]
+```
+
+### 7. HTTP 冒烟 — 全部通过，已停服务
+
+命令：`V <临时目录>/http_smoke.py`。正常进程运行真实 uvicorn，监听 `127.0.0.1:18080`；请求使用真实 httpx。为确认“未经过 Supervisor”，只加调用日志并继续调用原 `_invoke_supervisor`。故障进程监听 18081，仅对这个子进程设置 `REDIS_PORT=1`，不改 .env/容器。所有请求和观察结果见 [http-smoke.log](verification/2026-11-29/http-smoke.log)、[完整 JSON 响应](verification/2026-11-29/http-results.json)。
+
+| 请求/检查 | 输出关键部分 | 结论 |
+|---|---|---|
+| GET /health | HTTP 200，`{"status":"ok"}` | 通过 |
+| GET /health/deps | HTTP 200，status=ok，postgres/redis/minio/milvus/neo4j 全部 ok=true | 通过 |
+| POST /api/v1/chat 首条“我头疼发烧两天了” | HTTP 200，mode=inquiry，phase=SYMPTOM_CONFIRM，round=1 | 通过 |
+| 同一会话第二条 | HTTP 200，mode=inquiry，round=2；Supervisor 观测计数 before=1、after=1 | 通过，直接继续问诊 |
+| POST /api/v1/chat/stream | 按顺序 token、done；done.mode=inquiry，done.inquiry 为对象 | 通过 |
+| session_id=a:b | HTTP 422，string_pattern_mismatch | 通过 |
+| 独立故障服务 Redis 无法连接 | HTTP 500，`{"detail":"服务暂时不可用，请稍后再试"}`，无堆栈/SQL/内部路径 | 通过 |
+
+真实 SSE 完整响应：
+
+```json
+[
+  {
+    "type": "token",
+    "content": "我再问您几个症状，您看有没有：\n① 嗓子干、发烫\n② 嗓子疼\n③ 情绪性感冒\n有的话告诉我哪些有，没有的不用说。"
+  },
+  {
+    "type": "done",
+    "session_id": "verify-http-f14ffdac09b0",
+    "mode": "inquiry",
+    "inquiry": {
+      "phase": "SYMPTOM_CONFIRM",
+      "round": 3,
+      "max_rounds": 10,
+      "confirmed_symptoms": [
+        "发烧",
+        "头痛",
+        "发热伴淋巴结肿...",
+        "咯血",
+        "流鼻涕",
+        "啰音",
+        "纵隔淋巴结增生",
+        "发热伴寒战"
+      ],
+      "finished": false,
+      "debug": {
+        "candidates": [
+          {
+            "name": "中叶综合征",
+            "confidence": 0.375,
+            "department": "呼吸内科"
+          },
+          {
+            "name": "急性淋巴管炎",
+            "confidence": 0.375,
+            "department": "风湿免疫科"
+          },
+          {
+            "name": "感冒",
+            "confidence": 0.3077,
+            "department": "呼吸内科"
+          },
+          {
+            "name": "消散延迟性肺炎",
+            "confidence": 0.25,
+            "department": "呼吸内科"
+          },
+          {
+            "name": "支气管肺隔离症",
+            "confidence": 0.2222,
+            "department": "心胸外科"
+          }
+        ]
+      }
+    }
+  }
+]
+```
+
+输出：`已停止本次 uvicorn 进程 38088`、`已停止本次 uvicorn 进程 47324`；随后检查 18080/18081 无监听。只终止本轮创建的进程，没有停止其他服务。
+
+### 8. Linux/Python 3.13 CI 模拟 — 通过
+
+Git Bash 执行用户指定命令（没有挂载宿主机 .env/数据）：
+
+```bash
+git archive HEAD | docker run -i --rm python:3.13 bash -c "mkdir /w && tar -x -C /w && cd /w && pip install -e '.[dev]' && ruff check src scripts test && pytest -m 'not integration'"
+```
+
+归档 HEAD 为 `d1ecbe01c1524738daee742b5a118a7e0f463da0`，即包含本轮独立缺陷修复的已提交代码。临时容器 python:3.13（ID 前缀 98d4bed9cc4b）从干净镜像安装，最终命令退出 0；没有在容器中使用工作区未提交文件。
+
+真实输出节选（[完整安装及测试输出](verification/2026-11-29/linux-ci.log)）：
+
+```text
+Successfully installed ... tiangong-agent-0.1.0 ...
+All checks passed!
+platform linux -- Python 3.13.18, pytest-9.0.2, pluggy-1.6.0
+collected 147 items / 9 deselected / 138 selected
+138 passed, 9 deselected in 2.95s
+```
+
+无 Linux 包安装失败，因此无额外依赖修复。此项是本地 Linux CI 等价模拟，并非宣称最新代码已在 GitHub 托管 runner 执行；严格遵守本轮“不 git push”。
+
+### 保护项及最终状态
+
+- 原 `.env` 开始和结束 SHA-256 都是 `224F9D88F82C668A526C4BF0259C0A09F8592AFB07A0E27B8672A9A8B5CF735D`，未修改或复制进工作树。
+- medical_db 版本保持 `24a6b7ecd98f`，仅只读核对；所有新写入均在 tiangong_v2 或本轮明确执行的真实共享图谱/向量/Redis 验收中。
+- 比较现有 tiangong 和 cg-* 容器的 ID、StartedAt，全部未变；未执行 compose down、删除数据目录、重建/删除现有容器、停止/重启 cg-*。
+- 用户原需求文档修改保留原样，本轮未改 docs/requirements/；没有 git push，没有历史改写。
+- 记录了实际医学数据中“情绪性感冒”等可疑节点和低置信度输出，不借补验证修改医学知识库。对话是虚构演示，不作医学质量评估结论。
+
+### 仍未验证的项及原因
+
+| 项目 | 状态/原因 |
+|---|---|
+| 所有集成测试在原共享长期记忆数据下全绿 | **未通过**，已实际执行：test_agent_store 失败，33 条重复历史令 Top-5 只返回过敏史；本轮不清理或绕过环境数据。 |
+| 最新提交的 GitHub 托管 CI | **仍未验证**，用户明确禁止 git push；本地干净 Linux/Python 3.13 CI 模拟已通过。 |
+| 从空的症状索引重新全量 Embedding | **未重复验证该破坏性前置场景**：现有 symptom_index 完整，按要求两次 bootstrap 正常复用 5998 条，真实向量查询和 Embedding 调用通过；未删除已有索引来强制重建。 |
+
+步骤 0～3、5、7、8 均通过；步骤 4 如实失败一项；步骤 6 的实际缺陷已测试、修复并真实复验通过。以上没有将失败记为“未运行”，也没有把旧结果当作本轮结果。
