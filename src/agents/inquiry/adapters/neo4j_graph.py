@@ -150,5 +150,3 @@ async def enrich_candidate_details(
         c.easy_get = easy_get_map.get(c.name, "")
 
     return candidates
-
-

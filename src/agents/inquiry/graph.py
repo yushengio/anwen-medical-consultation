@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from functools import partial
 from typing import Literal
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -93,6 +94,7 @@ def _rule_candidate(candidate: CandidateDisease) -> Candidate:
 def _weight_candidates(state: InquiryState, candidates: list[CandidateDisease]) -> list[CandidateDisease]:
     rules_candidates = [_rule_candidate(candidate) for candidate in candidates]
     context = state.patient_context
+    candidates = [candidate.model_copy(deep=True) for candidate in candidates]
     for candidate in candidates:
         candidate.confidence = weighted_confidence(
             candidate.base_confidence,
@@ -133,74 +135,199 @@ async def _save_terminal_record(state: InquiryState, deps, *, status: str, urgen
     )
 
 
-async def _finish_with_candidates(state: InquiryState, deps, candidates: list[CandidateDisease]) -> dict:
-    candidates = _weight_candidates(state, candidates)
-    should_conclude, force_conclude, low_discrimination = check_convergence(
-        [_rule_candidate(candidate) for candidate in candidates],
-        state.confirmed_symptoms,
-        bool(state.asked_symptoms),
-        state.round,
-        deps.settings.INQUIRY_MAX_ROUNDS,
-    )
-    if not candidates:
-        state.phase = InquiryPhase.END
-        state.candidate_diseases = []
-        state.result = InquiryResult(
-            patient_id=state.patient_context.patient_id,
-            confirmed_symptoms=state.confirmed_symptoms,
-            denied_symptoms=state.denied_symptoms,
-            unmatched_symptoms=state.unmatched_symptoms,
-            total_rounds=state.round,
-            session_id=state.session_id,
-        )
-        state.consultation_id = await _save_terminal_record(state, deps, status="no_match")
-        state.messages.append(AIMessage(content=NO_MATCH_MESSAGE))
-        return state.model_dump()
+class InquiryGraphState(InquiryState):
+    """仅本轮内部使用的路由字段，不写入持久化状态。"""
 
-    state.candidate_diseases = candidates
-    if should_conclude:
-        state.force_conclude = force_conclude
-        state.low_discrimination = low_discrimination
-        return await _conclude(state, deps)
+    unmatched_only: bool = False
+    conclude_now: bool = False
 
-    questions = select_question_symptoms(
-        [_rule_candidate(candidate) for candidate in candidates],
-        state.confirmed_symptoms,
-        state.denied_symptoms,
-        state.asked_symptoms,
-        deps.settings.INQUIRY_MAX_ASK_PER_ROUND,
-    )
-    if questions and state.round < deps.settings.INQUIRY_MAX_ROUNDS:
+
+async def exit_check(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点① 退出检查 | session={} round={}", state.session_id, state.round)
+    if not contains_exit_word(_last_user_message(state.messages)):
+        return {"phase": state.phase}
+    if state.phase is InquiryPhase.AWAIT_BOOKING and state.consultation_id is not None:
+        await deps.consultation_repo.update_status(state.consultation_id, "declined")
+    return {"phase": InquiryPhase.END, "messages": [AIMessage(content=EXIT_MESSAGE)]}
+
+
+def route_after_exit(state: InquiryGraphState) -> str:
+    return END if state.phase is InquiryPhase.END else "emergency_check"
+
+
+async def emergency_check(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点② 急症检查 | session={} round={}", state.session_id, state.round)
+    message, _ = split_long_term_memory(_last_user_message(state.messages))
+    emergency = bool(find_emergency_keyword(message))
+    if not emergency and state.phase is InquiryPhase.NEW:
         try:
-            rendered = await deps.llm_fast.with_structured_output(HumanizedSymptoms).ainvoke(
-                [SystemMessage(content=prompts.humanization_prompt(questions))]
+            response = await deps.llm_fast.with_structured_output(EmergencyCheck).ainvoke(
+                [SystemMessage(content=prompts.emergency_prompt(message))]
             )
-            humanized = rendered.symptoms
-            if len(humanized) != len(questions):
-                humanized = questions
-            humanized = [
-                SAFE_SYMPTOM_WORDING.get(term)
-                or (wording if term in wording or wording in term else term)
-                for term, wording in zip(questions, humanized)
-            ]
-        except Exception:
-            humanized = questions
-        state.pending_ask_symptoms = questions
-        state.asked_symptoms = list(dict.fromkeys([*state.asked_symptoms, *questions]))
-        state.round += 1
-        state.phase = InquiryPhase.SYMPTOM_CONFIRM
-        state.messages.append(AIMessage(content=render_symptom_questions(humanized)))
-        return state.model_dump()
+            emergency = response.is_emergency
+        except Exception as exc:
+            logger.info("首轮结构化急症判断失败，继续按规则和问诊流程处理：{}", exc)
+    if not emergency:
+        return {"phase": state.phase}
+    result = InquiryResult(
+        patient_id=state.patient_context.patient_id,
+        patient_context=state.patient_context.model_dump(mode="json"),
+        confirmed_symptoms=state.confirmed_symptoms,
+        denied_symptoms=state.denied_symptoms,
+        unmatched_symptoms=state.unmatched_symptoms,
+        total_rounds=state.round,
+        session_id=state.session_id,
+        urgency_level="emergency",
+    )
+    consultation_id = state.consultation_id
+    if state.phase is InquiryPhase.AWAIT_BOOKING:
+        if consultation_id is not None:
+            await deps.consultation_repo.update_status(consultation_id, "emergency", urgency_level="emergency")
+    else:
+        consultation_id = await _save_terminal_record(
+            state.model_copy(update={"result": result}), deps, status="emergency", urgency="emergency"
+        )
+    return {"result": result, "consultation_id": consultation_id, "phase": InquiryPhase.END,
+            "messages": [AIMessage(content=EMERGENCY_MESSAGE)]}
 
-    state.force_conclude = True
-    state.low_discrimination = False
-    return await _conclude(state, deps)
+
+def route_after_emergency(state: InquiryGraphState) -> str:
+    return END if state.phase is InquiryPhase.END else "dispatch"
 
 
-async def _conclude(state: InquiryState, deps) -> dict:
+async def dispatch(state: InquiryGraphState) -> dict:
+    logger.info("节点③ 阶段分发 | session={} round={}", state.session_id, state.round)
+    return {"phase": state.phase}
+
+
+def route_phase(state: InquiryGraphState) -> str:
+    return {
+        InquiryPhase.NEW: "load_context",
+        InquiryPhase.CLARIFY: "extract_symptoms",
+        InquiryPhase.SYMPTOM_CONFIRM: "parse_answer",
+        InquiryPhase.AWAIT_BOOKING: "booking",
+    }[state.phase]
+
+
+async def load_context(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点④ 加载患者上下文 | session={} round={}", state.session_id, state.round)
+    context = await deps.consultation_repo.load_patient_context(state.patient_context.patient_id)
+    return {"patient_context": context.model_copy(update={
+        "patient_id": state.patient_context.patient_id,
+        "long_term_memories": list(state.patient_context.long_term_memories),
+    })}
+
+
+async def extract_symptoms(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点⑤ 提取症状 | session={} round={}", state.session_id, state.round)
+    message, memories = split_long_term_memory(_last_user_message(state.messages))
+    try:
+        response = await deps.llm_fast.with_structured_output(SymptomsOutput).ainvoke(
+            [SystemMessage(content=prompts.extraction_prompt(message))]
+        )
+        names = [name.strip() for name in response.symptoms if name.strip()]
+    except Exception:
+        names = []
+    normalized, unmatched = await _normalize_new_symptoms(state, names, deps)
+    return {
+        "confirmed_symptoms": list(dict.fromkeys([*state.confirmed_symptoms, *normalized])),
+        "unmatched_symptoms": list(dict.fromkeys([*state.unmatched_symptoms, *unmatched])),
+        "patient_context": state.patient_context.model_copy(update={
+            "long_term_memories": [*state.patient_context.long_term_memories, *memories],
+        }),
+        "unmatched_only": bool(names and not normalized and unmatched),
+    }
+
+
+def route_after_extraction(state: InquiryGraphState) -> str:
+    if state.confirmed_symptoms:
+        return "query_candidates"
+    return "no_match" if state.unmatched_only else "clarify"
+
+
+async def clarify(state: InquiryGraphState) -> dict:
+    logger.info("节点⑥ 澄清症状 | session={} round={}", state.session_id, state.round)
+    if state.clarify_streak >= 3:
+        return {"phase": InquiryPhase.END, "messages": [AIMessage(content=CLARIFY_EXHAUSTED_MESSAGE)]}
+    return {"phase": InquiryPhase.CLARIFY, "clarify_streak": state.clarify_streak + 1,
+            "round": state.round + 1,
+            "messages": [AIMessage(content="请您再描述一下具体不舒服的部位、感觉和持续时间。")]}
+
+
+async def parse_answer(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点⑦ 解析症状回答 | session={} round={}", state.session_id, state.round)
+    message = _last_user_message(state.messages)
+    try:
+        parsed = await deps.llm_fast.with_structured_output(AnswerParse).ainvoke(
+            [SystemMessage(content=prompts.answer_prompt(state.pending_ask_symptoms, message))]
+        )
+        allowed = set(state.pending_ask_symptoms)
+        confirmed = [name for name in parsed.confirmed if name in allowed]
+        unsure = [name for name in parsed.unsure if name in allowed]
+        denied = [name for name in parsed.denied if name in allowed]
+        denied.extend(sorted(allowed - set(confirmed) - set(unsure) - set(denied)))
+        new_symptoms = parsed.new_symptoms
+    except Exception:
+        confirmed, denied, new_symptoms = [], [], []
+        unsure = list(state.pending_ask_symptoms)
+    normalized, unmatched = (await _normalize_new_symptoms(state, new_symptoms, deps)
+                             if new_symptoms else ([], []))
+    return {
+        "confirmed_symptoms": list(dict.fromkeys([*state.confirmed_symptoms, *confirmed, *normalized])),
+        "denied_symptoms": list(dict.fromkeys([*state.denied_symptoms, *denied])),
+        "unsure_symptoms": list(dict.fromkeys([*state.unsure_symptoms, *unsure])),
+        "unmatched_symptoms": list(dict.fromkeys([*state.unmatched_symptoms, *unmatched])),
+        "pending_ask_symptoms": [],
+    }
+
+
+async def query_candidates(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点⑧ 查询候选疾病 | session={} round={}", state.session_id, state.round)
+    candidates = _weight_candidates(state, await deps.graph_repo.query_candidates(state.confirmed_symptoms, top_k=10))
+    should_conclude, force_conclude, low_discrimination = check_convergence(
+        [_rule_candidate(candidate) for candidate in candidates], state.confirmed_symptoms,
+        bool(state.asked_symptoms), state.round, deps.settings.INQUIRY_MAX_ROUNDS,
+    )
+    questions = []
+    if candidates and not should_conclude:
+        questions = select_question_symptoms(
+            [_rule_candidate(candidate) for candidate in candidates], state.confirmed_symptoms,
+            state.denied_symptoms, state.asked_symptoms, deps.settings.INQUIRY_MAX_ASK_PER_ROUND,
+        )
+        if not questions or state.round >= deps.settings.INQUIRY_MAX_ROUNDS:
+            should_conclude, force_conclude, low_discrimination = True, True, False
+    return {"candidate_diseases": candidates, "clarify_streak": 0, "phase": InquiryPhase.NEW,
+            "pending_ask_symptoms": questions, "conclude_now": should_conclude,
+            "force_conclude": force_conclude, "low_discrimination": low_discrimination}
+
+
+def route_after_query(state: InquiryGraphState) -> str:
+    if not state.candidate_diseases:
+        return "no_match"
+    return "conclude" if state.conclude_now else "ask"
+
+
+async def ask(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点⑨ 发出症状追问 | session={} round={}", state.session_id, state.round)
+    questions = state.pending_ask_symptoms
+    try:
+        response = await deps.llm_fast.with_structured_output(HumanizedSymptoms).ainvoke(
+            [SystemMessage(content=prompts.humanization_prompt(questions))]
+        )
+        humanized = response.symptoms if len(response.symptoms) == len(questions) else questions
+        humanized = [SAFE_SYMPTOM_WORDING.get(term)
+                     or (wording if term in wording or wording in term else term)
+                     for term, wording in zip(questions, humanized)]
+    except Exception:
+        humanized = questions
+    return {"phase": InquiryPhase.SYMPTOM_CONFIRM, "round": state.round + 1,
+            "asked_symptoms": list(dict.fromkeys([*state.asked_symptoms, *questions])),
+            "messages": [AIMessage(content=render_symptom_questions(humanized))]}
+
+
+async def conclude(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点⑩ 生成分诊结论 | session={} round={}", state.session_id, state.round)
     candidates = _weight_candidates(state, state.candidate_diseases)
-    if not candidates:
-        return await _finish_with_candidates(state, deps, candidates)
     top = candidates[0]
     suspected = [candidate.name for candidate in candidates[1:5]]
     department = resolve_department(top.department, candidates)
@@ -212,53 +339,40 @@ async def _conclude(state: InquiryState, deps) -> dict:
         explanation = response.explanation[:150]
     except Exception as exc:
         logger.info("问诊结论简要说明生成失败，省略该段：{}", exc)
-
     result = InquiryResult(
         patient_id=state.patient_context.patient_id,
         patient_context=state.patient_context.model_dump(mode="json"),
-        confirmed_symptoms=state.confirmed_symptoms,
-        denied_symptoms=state.denied_symptoms,
-        unmatched_symptoms=state.unmatched_symptoms,
-        primary_disease=top.name,
-        primary_confidence=top.confidence,
-        suspected_diseases=suspected,
-        department=department,
-        recommended_checks=top.checks[:5],
-        total_rounds=state.round,
-        session_id=state.session_id,
-        force_conclude=state.force_conclude,
-        low_discrimination=state.low_discrimination,
+        confirmed_symptoms=state.confirmed_symptoms, denied_symptoms=state.denied_symptoms,
+        unmatched_symptoms=state.unmatched_symptoms, primary_disease=top.name,
+        primary_confidence=top.confidence, suspected_diseases=suspected, department=department,
+        recommended_checks=top.checks[:5], total_rounds=state.round, session_id=state.session_id,
+        force_conclude=state.force_conclude, low_discrimination=state.low_discrimination,
     )
-    state.result = result
-    state.consultation_id = await deps.consultation_repo.create(
-        ConsultationCreate(
-            patient_id=result.patient_id,
-            session_id=result.session_id,
-            chief_complaint="、".join(result.confirmed_symptoms[:5]),
-            diagnosis=result.primary_disease,
-            department=result.department,
-            urgency_level=result.urgency_level,
-            status="pending_booking",
-            inquiry_result=result.model_dump(mode="json"),
-        )
+    consultation_id = await _save_terminal_record(state.model_copy(update={"result": result}), deps, status="pending_booking")
+    reply = render_conclusion(
+        result.confirmed_symptoms, result.primary_disease, confidence_level(result.primary_confidence),
+        result.suspected_diseases, result.department, result.recommended_checks, explanation,
+        result.unmatched_symptoms, result.force_conclude, result.low_discrimination,
     )
-    state.phase = InquiryPhase.AWAIT_BOOKING
-    state.messages.append(AIMessage(content=render_conclusion(
-        result.confirmed_symptoms,
-        result.primary_disease,
-        confidence_level(result.primary_confidence),
-        result.suspected_diseases,
-        result.department,
-        result.recommended_checks,
-        explanation,
-        result.unmatched_symptoms,
-        result.force_conclude,
-        result.low_discrimination,
-    )))
-    return state.model_dump()
+    return {"result": result, "consultation_id": consultation_id, "phase": InquiryPhase.AWAIT_BOOKING,
+            "messages": [AIMessage(content=reply)]}
 
 
-async def _handle_booking(state: InquiryState, message: str, deps) -> dict:
+async def no_match(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点⑪ 处理无匹配 | session={} round={}", state.session_id, state.round)
+    result = InquiryResult(
+        patient_id=state.patient_context.patient_id, confirmed_symptoms=state.confirmed_symptoms,
+        denied_symptoms=state.denied_symptoms, unmatched_symptoms=state.unmatched_symptoms,
+        total_rounds=state.round, session_id=state.session_id,
+    )
+    consultation_id = await _save_terminal_record(state.model_copy(update={"result": result}), deps, status="no_match")
+    return {"result": result, "consultation_id": consultation_id, "candidate_diseases": [],
+            "phase": InquiryPhase.END, "messages": [AIMessage(content=NO_MATCH_MESSAGE)]}
+
+
+async def booking(state: InquiryGraphState, deps) -> dict:
+    logger.info("节点⑫ 确认模拟挂号 | session={} round={}", state.session_id, state.round)
+    message = _last_user_message(state.messages)
     intent = booking_intent(message)
     if intent is BookingIntent.UNCLEAR:
         try:
@@ -268,18 +382,16 @@ async def _handle_booking(state: InquiryState, message: str, deps) -> dict:
             intent = BookingIntent(parsed.intent)
         except Exception:
             intent = BookingIntent.UNCLEAR
-    if (intent in (BookingIntent.YES, BookingIntent.NO) or state.booking_reask >= 1) and state.consultation_id is None:
+    consultation_id = state.consultation_id
+    if (intent in (BookingIntent.YES, BookingIntent.NO) or state.booking_reask >= 1) and consultation_id is None:
         if state.result:
-            state.consultation_id = await _save_terminal_record(
-                state, deps, status="pending_booking", urgency=state.result.urgency_level
-            )
-        if state.consultation_id is None:
+            consultation_id = await _save_terminal_record(state, deps, status="pending_booking", urgency=state.result.urgency_level)
+        if consultation_id is None:
             logger.warning("挂号确认无法补建问诊记录 | session={}", state.session_id)
     if intent is BookingIntent.YES and state.result:
         appointment: Appointment = await deps.appointment_service.book(state.result)
-        appointment_data = appointment.__dict__
-        if state.consultation_id is not None:
-            await deps.consultation_repo.update_status(state.consultation_id, "booked", appointment_data)
+        if consultation_id is not None:
+            await deps.consultation_repo.update_status(consultation_id, "booked", appointment.__dict__)
         reply = (
             f"已为您成功预约挂号！\n预约号：{appointment.appointment_id}\n"
             f"就诊科室：{appointment.department}\n就诊医生：{appointment.doctor_name}\n"
@@ -287,148 +399,35 @@ async def _handle_booking(state: InquiryState, message: str, deps) -> dict:
             f"就诊序号：第 {appointment.queue_number} 号\n挂号费：{appointment.fee:g} 元\n"
             "请提前 15 分钟到诊室门口等候，祝您早日康复。（演示系统，模拟挂号）"
         )
-        state.phase = InquiryPhase.END
-    elif intent is BookingIntent.NO or state.booking_reask >= 1:
-        if state.consultation_id is not None:
-            await deps.consultation_repo.update_status(state.consultation_id, "declined")
-        reply = BOOKING_DECLINED
-        state.phase = InquiryPhase.END
-    else:
-        state.booking_reask += 1
-        reply = BOOKING_REASK
-    state.messages.append(AIMessage(content=reply))
-    return state.model_dump()
-
-
-async def _process_turn(state: InquiryState, deps) -> dict:
-    message = _last_user_message(state.messages)
-    if contains_exit_word(message):
-        if state.phase is InquiryPhase.AWAIT_BOOKING and state.consultation_id is not None:
-            await deps.consultation_repo.update_status(state.consultation_id, "declined")
-        state.phase = InquiryPhase.END
-        state.messages.append(AIMessage(content=EXIT_MESSAGE))
-        return state.model_dump()
-    clean_message, long_term_memories = split_long_term_memory(message)
-    emergency = find_emergency_keyword(clean_message)
-    if emergency:
-        awaiting_booking = state.phase is InquiryPhase.AWAIT_BOOKING
-        state.result = InquiryResult(
-            patient_id=state.patient_context.patient_id,
-            patient_context=state.patient_context.model_dump(mode="json"),
-            confirmed_symptoms=state.confirmed_symptoms,
-            denied_symptoms=state.denied_symptoms,
-            unmatched_symptoms=state.unmatched_symptoms,
-            total_rounds=state.round,
-            session_id=state.session_id,
-            urgency_level="emergency",
-        )
-        if awaiting_booking:
-            if state.consultation_id is not None:
-                await deps.consultation_repo.update_status(
-                    state.consultation_id, "emergency", urgency_level="emergency"
-                )
-        else:
-            state.consultation_id = await _save_terminal_record(state, deps, status="emergency", urgency="emergency")
-        state.phase = InquiryPhase.END
-        state.messages.append(AIMessage(content=EMERGENCY_MESSAGE))
-        return state.model_dump()
-    if state.phase is InquiryPhase.NEW:
-        try:
-            emergency_result = await deps.llm_fast.with_structured_output(EmergencyCheck).ainvoke(
-                [SystemMessage(content=prompts.emergency_prompt(clean_message))]
-            )
-            if emergency_result.is_emergency:
-                state.result = InquiryResult(
-                    patient_id=state.patient_context.patient_id,
-                    patient_context=state.patient_context.model_dump(mode="json"),
-                    session_id=state.session_id,
-                    urgency_level="emergency",
-                )
-                state.consultation_id = await _save_terminal_record(
-                    state, deps, status="emergency", urgency="emergency"
-                )
-                state.phase = InquiryPhase.END
-                state.messages.append(AIMessage(content=EMERGENCY_MESSAGE))
-                return state.model_dump()
-        except Exception as exc:
-            logger.info("首轮结构化急症判断失败，继续按规则和问诊流程处理：{}", exc)
-    if state.phase is InquiryPhase.AWAIT_BOOKING:
-        return await _handle_booking(state, message, deps)
-
-    if state.phase is InquiryPhase.SYMPTOM_CONFIRM:
-        unmatched_only = False
-        try:
-            parsed = await deps.llm_fast.with_structured_output(AnswerParse).ainvoke(
-                [SystemMessage(content=prompts.answer_prompt(state.pending_ask_symptoms, message))]
-            )
-            allowed = set(state.pending_ask_symptoms)
-            confirmed = [name for name in parsed.confirmed if name in allowed]
-            unsure = [name for name in parsed.unsure if name in allowed]
-            denied = [name for name in parsed.denied if name in allowed]
-            unspecified = allowed - set(confirmed) - set(unsure) - set(denied)
-            denied.extend(sorted(unspecified))
-            new_symptoms = parsed.new_symptoms
-        except Exception:
-            confirmed, denied, new_symptoms = [], [], []
-            unsure = list(state.pending_ask_symptoms)
-        state.confirmed_symptoms = list(dict.fromkeys([*state.confirmed_symptoms, *confirmed]))
-        state.denied_symptoms = list(dict.fromkeys([*state.denied_symptoms, *denied]))
-        state.unsure_symptoms = list(dict.fromkeys([*state.unsure_symptoms, *unsure]))
-        if new_symptoms:
-            normalized, unmatched = await _normalize_new_symptoms(state, new_symptoms, deps)
-            state.confirmed_symptoms = list(dict.fromkeys([*state.confirmed_symptoms, *normalized]))
-            state.unmatched_symptoms = list(dict.fromkeys([*state.unmatched_symptoms, *unmatched]))
-        state.pending_ask_symptoms = []
-    else:
-        unmatched_only = False
-        if state.phase is InquiryPhase.NEW:
-            context = await deps.consultation_repo.load_patient_context(state.patient_context.patient_id)
-            state.patient_context = context.model_copy(update={
-                "long_term_memories": state.patient_context.long_term_memories,
-                "patient_id": state.patient_context.patient_id,
-            })
-        state.patient_context.long_term_memories.extend(long_term_memories)
-        try:
-            extracted = await deps.llm_fast.with_structured_output(SymptomsOutput).ainvoke(
-                [SystemMessage(content=prompts.extraction_prompt(clean_message))]
-            )
-            symptom_names = [name.strip() for name in extracted.symptoms if name.strip()]
-        except Exception:
-            symptom_names = []
-        normalized, unmatched = await _normalize_new_symptoms(state, symptom_names, deps)
-        state.confirmed_symptoms = list(dict.fromkeys([*state.confirmed_symptoms, *normalized]))
-        state.unmatched_symptoms = list(dict.fromkeys([*state.unmatched_symptoms, *unmatched]))
-        unmatched_only = bool(symptom_names and not normalized and unmatched)
-
-    if not state.confirmed_symptoms:
-        if unmatched_only:
-            state.phase = InquiryPhase.NEW
-            return await _finish_with_candidates(state, deps, [])
-        if state.clarify_streak >= 3:
-            state.phase = InquiryPhase.END
-            state.messages.append(AIMessage(content=CLARIFY_EXHAUSTED_MESSAGE))
-            return state.model_dump()
-        state.clarify_streak += 1
-        state.phase = InquiryPhase.CLARIFY
-        state.round += 1
-        state.messages.append(AIMessage(content="请您再描述一下具体不舒服的部位、感觉和持续时间。"))
-        return state.model_dump()
-
-    state.clarify_streak = 0
-    candidates = await deps.graph_repo.query_candidates(state.confirmed_symptoms, top_k=10)
-    state.phase = InquiryPhase.NEW
-    return await _finish_with_candidates(state, deps, candidates)
+        return {"consultation_id": consultation_id, "phase": InquiryPhase.END, "messages": [AIMessage(content=reply)]}
+    if intent is BookingIntent.NO or state.booking_reask >= 1:
+        if consultation_id is not None:
+            await deps.consultation_repo.update_status(consultation_id, "declined")
+        return {"consultation_id": consultation_id, "phase": InquiryPhase.END,
+                "messages": [AIMessage(content=BOOKING_DECLINED)]}
+    return {"booking_reask": state.booking_reask + 1, "messages": [AIMessage(content=BOOKING_REASK)]}
 
 
 def build_inquiry_graph(deps):
-    graph = StateGraph(InquiryState)
-
-    async def process(state: InquiryState):
-        return await _process_turn(state, deps)
-
-    graph.add_node("process_turn", process)
-    graph.set_entry_point("process_turn")
-    graph.add_edge("process_turn", END)
+    graph = StateGraph(InquiryGraphState)
+    for node in (exit_check, emergency_check, load_context, extract_symptoms, parse_answer,
+                 query_candidates, ask, conclude, no_match, booking):
+        graph.add_node(node.__name__, partial(node, deps=deps))
+    graph.add_node("dispatch", dispatch)
+    graph.add_node("clarify", clarify)
+    graph.set_entry_point("exit_check")
+    graph.add_conditional_edges("exit_check", route_after_exit, {"emergency_check": "emergency_check", END: END})
+    graph.add_conditional_edges("emergency_check", route_after_emergency, {"dispatch": "dispatch", END: END})
+    graph.add_conditional_edges("dispatch", route_phase, {name: name for name in
+                                ("load_context", "extract_symptoms", "parse_answer", "booking")})
+    graph.add_edge("load_context", "extract_symptoms")
+    graph.add_conditional_edges("extract_symptoms", route_after_extraction,
+                                {name: name for name in ("query_candidates", "clarify", "no_match")})
+    graph.add_edge("parse_answer", "query_candidates")
+    graph.add_conditional_edges("query_candidates", route_after_query,
+                                {name: name for name in ("ask", "conclude", "no_match")})
+    for name in ("clarify", "no_match", "booking", "ask", "conclude"):
+        graph.add_edge(name, END)
     return graph.compile()
 
 

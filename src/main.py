@@ -1,7 +1,7 @@
 # 使用上下文管理器感知项目的生命周期
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from loguru import logger
 from sqlalchemy import text
 from starlette.middleware.cors import CORSMiddleware
@@ -99,7 +99,7 @@ async def root():
 
 
 @app.get("/health/deps")
-async def health_deps(milvus_alias: str = Depends(get_milvus_dependency)):
+async def health_deps():
     """检查核心依赖可用性（PostgreSQL / Redis / MinIO / Milvus / Neo4j）。"""
     settings = get_settings()
     result = {
@@ -132,6 +132,7 @@ async def health_deps(milvus_alias: str = Depends(get_milvus_dependency)):
         result["dependencies"]["minio"] = {"ok": False, "error": type(e).__name__}
 
     try:
+        milvus_alias = get_milvus_dependency()
         if not milvus_alias:
             raise RuntimeError("milvus alias is empty")
         check_milvus_health()

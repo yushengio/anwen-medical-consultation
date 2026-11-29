@@ -163,7 +163,7 @@
 
 ## FIX-1：拒绝优先的挂号意图
 
-- Commit：本节所在的 `FIX-1:` 提交（最终验收时补录 hash）。
+- Commit：`390c0b6`。
 - 验收：`pytest test/inquiry/test_rules.py -q` 首次 12 failed / 38 passed；修复后 50 passed；`pytest -m "not integration" -q` 98 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 过程：一次完整套件命令因 cmd 引号解析失败（未运行测试），一次 Bash 被环境解析成 WSL、找不到 Python；改用 PowerShell 直接调用 tiangong 的 python.exe 后正常运行。LLM 失败和第二次不明确的处理原已存在，保持不变。
 - 未验证：无本项外部环境验收。
@@ -171,7 +171,7 @@
 
 ## FIX-2：第四条消息先提取，模拟响应耗尽检查
 
-- Commit：本节所在 `FIX-2:` 提交；FIX-1 hash：`390c0b6`。
+- Commit：`e3070c9`。
 - 红灯：场景+假模型测试 3 failed / 22 passed，T2b 错误 END；补上耗尽方法后 T2 明确剩余 1 个响应。追加耗尽检查后 T8/T11/T13/T18 暴露响应准备问题。
 - 处理：T11/T18 原来用 12/10 个 AnswerParse 代替解析与口语化的交替调用，实际只需三轮解析和两轮口语化，改为准确脚本；T13 未收敛，不应预置结论，改为下一次口语化响应；T8 保留首轮响应哨兵和零调用断言，故不检查 fast 队列耗尽。没有修改任何原断言。
 - 验收：`pytest test/inquiry/test_graph_scenarios.py test/test_fakes.py -q` 25 passed；`pytest -m "not integration" -q` 100 passed / 9 deselected；`ruff check src scripts test` 通过；完整 `pytest test/inquiry test/test_fakes.py -q` 87 passed（402 秒，真实 DashScope e2e 通过）。
@@ -180,63 +180,77 @@
 
 ## FIX-3：适配器收纳查询逻辑，删除旧模块
 
-- Commit：本节所在 `FIX-3:` 提交；FIX-2 hash：`e3070c9`。
+- Commit：`e8a3c50`。
 - 红灯：新增适配器契约边界测试 2 failed，证明仍依赖平层旧查询模块；搬迁后通过。
 - 验收：Git Bash 运行两条需求指定的 git ls-files/grep 检查，无输出（grep 无匹配退出 1 属于预期）；首次 grep 命中旧 pyc，清除相应退役模块缓存后无输出。`pytest -m "not integration" -q` 102 passed / 9 deselected；`pytest -m integration test/inquiry/test_adapters.py test/inquiry/test_consultation_repo.py -q` 3 passed / 2 deselected；`ruff check src scripts test` 通过。
 - 未验证：无。与文档不一致：旧 save_consultation_record 已被适配器 create 完整替代，无引用，不保留重复实现；无引用的 get_pending_symptoms 一并移除。删除动作按本项明确要求执行。
 
 ## FIX-4：删除标准化死代码并集中提示词
 
-- Commit：本节所在 `FIX-4:` 提交；FIX-3 hash：`e8a3c50`。
+- Commit：`11be414`。
 - 红灯：六个集中提示词输入测试 6 failed；搬迁后逐字核对通过。只保留 SymptomsOutput，删除其余未使用的标准化函数、旧提示词和导入。
 - 验收：`pytest -m "not integration" -q` 108 passed / 9 deselected；`ruff check src scripts test` 通过（首次导入顺序错误已修）；Git Bash 执行需求 grep 无输出（清理重建前的旧标准化 pyc）。
 - 未验证：无本项额外外部验收。与文档不一致：无，保留原结构化模型模块路径，所有运行中提示词文字保持不变。
 
 ## FIX-5：演示数据状态和紧急程度独立抽样
 
-- Commit：本节所在 `FIX-5:` 提交；FIX-4 hash：`11be414`。
+- Commit：`664a44c`。
 - 红灯：独立抽样测试 1 failed；实现纯规划函数后通过，固定种子重复规划一致。
 - 验收：独立验证库连续运行两次 `python scripts/seed_demo_data.py`，均 203 患者 / 2000 seed 问诊；SQL 紧急程度 normal=1640、urgent=260、emergency=100，总数 2000，急症互为充要的反例数 0；booked/declined 都包含 normal 和 urgent。`pytest -m "not integration" -q` 109 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 未验证：无。与文档不一致：独立抽样按紧急状态的必需约束，在非急症集合中分别打乱两列；日期仍沿用原脚本相对当前时间，固定种子保证状态/紧急程度计划一致。
 
 ## FIX-6：挂号时补建丢失记录
 
-- Commit：本节所在 `FIX-6:` 提交；FIX-5 hash：`664a44c`。
+- Commit：`26cbd72`。
 - 红灯：新增成功/拒绝/持续创建失败三场景全部失败，均暴露 update_status(0)；修复后 3 passed。补建 pending_booking 后才更新；补建失败只记 warning，用户仍收到挂号结果。
 - 验收：`pytest test/inquiry/test_booking_recovery.py -q` 3 passed；`pytest -m "not integration" -q` 112 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 未验证：无本项外部验收。与文档不一致：无；同时覆盖拒绝时的补建要求。
 
 ## FIX-7：GraphRAG 与 NL2SQL 使用 strong
 
-- Commit：本节所在 `FIX-7:` 提交；FIX-6 hash：`26cbd72`。
+- Commit：`ea63d18`。
 - 红灯：工具依赖模型档位测试 2 failed（fast），修复后 2 passed；知识 Agent `_build_deps` 提供 GraphRAG/Cypher 生成依赖，改 strong；`create_knowledge_agent` 的普通回答/工具选择模型保持 fast；运营 Agent 及 SQL 工具依赖使用 strong。
 - 验收：`pytest test/test_worker_model_tiers.py -q` 2 passed；`pytest -m "not integration" -q` 114 passed / 9 deselected；`ruff check src scripts test` 通过；Git Bash 指定 get_chat_model grep 确认各档位。
 - 未验证：无本项真实模型验收要求。与文档不一致：无，按说明仅修改知识 Agent 的 GraphRAG 模型实例。
 
 ## FIX-8：同会话 Redis 并发锁
 
-- Commit：本节所在 `FIX-8:` 提交；FIX-7 hash：`ea63d18`。
+- Commit：`235a44b`。
 - 红灯：锁接口/过期测试 2 failed；两个并发场景均因第二条错误进入执行而超时失败。修复后四项通过，覆盖 start=True、保持 Redis 状态、异常释放、60 秒 TTL 和过期重取、旧 token 不可删除新锁。
 - 验收：`pytest test/inquiry/test_concurrency.py -q` 4 passed；`pytest -m "not integration" -q` 118 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 未验证：无需求规定的真实 Redis 验收。与文档不一致：使用 Redis WATCH/MULTI 事务原子比较 token 后删除（等价安全方案），避免比较与删除间的竞态；固定 EX 60。
 
 ## FIX-9：等待挂号时退出和急症更新原记录
 
-- Commit：本节所在 `FIX-9:` 提交；FIX-8 hash：`235a44b`。
+- Commit：`658e72e`。
 - 红灯：两个场景 2 failed（退出仍 pending_booking；急症创建第二条）；修复后 2 passed，记录数始终为 1，状态和紧急程度正确。
 - 验收：`pytest test/inquiry/test_booking_interruptions.py -q` 2 passed；`pytest -m "not integration" -q` 120 passed / 9 deselected；`ruff check src scripts test` 通过。Protocol、PostgreSQL 及内存仓库同步增加可选 urgency_level；未改变原测试断言。
 - 未验证：无本项额外外部验收要求。与文档不一致：无；等待挂号但原 ID 为空时不新建记录，符合“不新建”要求。
 
 ## FIX-10：知识路由和依赖健康检查错误脱敏
 
-- Commit：本节所在 `FIX-10:` 提交；FIX-9 hash：`658e72e`。
+- Commit：`bffd62f`。
 - 红灯：9 failed，两个知识路由的初始化/操作异常及五种依赖异常均复现；修复后 9 passed，异常原文不进入响应。
 - 验收：`pytest test/api/test_error_privacy.py -q` 9 passed；`pytest -m "not integration" -q` 129 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 未验证：无本项外部验收。与文档不一致：无；把 _get_deps 初始化纳入同一异常处理边界，知识路由固定 500，health/deps 仅保留异常类型名。
 
 ## FIX-11：README 项目名称与架构入口
 
-- Commit：本节所在 `FIX-11:` 提交；FIX-10 hash：`bffd62f`。
+- Commit：`b89b821`。
 - 红灯：一次性 Python 文档验收断言标题失败；更新后标题、无架构占位、架构链接三项通过。此为文档验证脚本，不增加永久 prose 单测。
 - 验收：Python 读取 README 断言通过；`pytest -m "not integration" -q` 129 passed / 9 deselected；`ruff check src scripts test` 通过。
 - 未验证：无。与文档不一致：无；仅介绍已有问诊及存储实现，不宣称未交付的报告、评估或 GIF。
+
+## FIX-12：拆分真实状态图与最终验收
+
+- Commit：本节和 `docs/inquiry_graph.md` 所在的 `FIX-12:` 提交，可用 `git log -1 --format=%H -- docs/inquiry_graph.md` 精确取得。自引用提交的 hash 无法预先写进同一个 commit；FIX-1～FIX-11 的实际 hash 已逐项补齐。
+- 开始门禁：FIX-1～FIX-11 全部已提交，离线 129 passed。首次裸 `pytest -q --tb=short` 为 137 passed / 1 failed（783 秒），唯一失败是既有 `test_agent_store`；单独重跑仍失败。只读检查确认固定用户 2244 在原长期记忆集合累计 31 条记录（13 条含新冠、16 条含樱桃），重复过敏史挤占 Top-5，未删除或修改这些历史数据。新建专用真实 Milvus 记忆集合后完整套件 138 passed（727 秒），此时才开始 FIX-12。
+- 环境隔离执行：`DB_NAME=tiangong_fix_validation`；通过临时脚本 `python -u %TEMP%/tiangong_isolated_suite.py` 调用 `pytest.main(["-q", "--tb=short"])`，执行前只将 `src.infra.milvus_store.COLLECTION_NAME` 指向 `fixes_memory_<uuid>`，finally 删除自己创建的集合。所有测试与断言照常执行，模型和五种中间件均为真实依赖。没有改长期记忆业务实现，未扩展到 P4。
+- 红灯：新增三项节点执行/分支测试均失败，实际只有 process_turn；拆分后保留所有既有断言通过。首次分节点测试发现空更新在 LangGraph stream 中表现为 None，节点改为显式返回 phase 部分更新后通过，没有改测试断言。
+- 实现：12 个独立异步节点、四个独立 route 函数；节点入口统一日志，节点仅返回所需字段和新增消息，不原地修改输入。临时路由字段仅在内部图状态中存在，返回 InquiryState 时丢弃。生产 deps.py 的缓存编译方式及 run_inquiry_turn 签名保持不变。拆分前先编译目标拓扑生成 Mermaid，完成后以实际图重新生成并逐字核对；README 链接已添加。
+- 验收：`pytest -m "not integration" -q` 132 passed / 9 deselected；重构后完整隔离套件 141 passed（776 秒，包含 9 个 integration）。`python -c "from src.agents.inquiry.graph import build_inquiry_graph"` 通过；Mermaid 与实际编译图一致；`ruff check src scripts test` 通过；逐项 git/grep 旧模块和死代码验收无输出。额外运行消息无重复、输入状态不变、内部路由字段不持久化检查通过。
+- 独立审查：只读审查确认锁 token 比较、挂号补建、等待挂号更新原记录和图节点实现；发现 FIX-10 的 Milvus Depends 初始化异常发生在 health_deps 的 try 之前。追加正确的失败替身后复现 HTTP 500；把初始化移入 try 后 10 个错误脱敏测试通过，最终离线 133 passed / 9 deselected。最初替身误带可变参数导致 422，已修正为无参数依赖并重新确认真实红灯 500。未修改任何已有断言；本提交包含此最终审查补漏及两处 EOF 空行清理。
+- 额外真实验证：Redis 锁互斥、过期重取、旧 token 不删除新锁通过；PostgreSQL update_status 同时更新 status/urgency_level 后读回通过，均清理自己创建的验证数据；`alembic check` 无新迁移操作。
+- 原断言保护：对修复前 `5826e4d` 的全部测试 AST 核对，216 条原有 assert 均原样保留；T1～T18 和 T2b 全绿。对 FIX-12 开始前的 `b89b821` 同样核查，已有 assert 不变；只新增测试或调整依赖替身。
+- 未验证：无要求中的验收遗漏。原数据库版本不匹配及原长期记忆污染未在原数据上修复，属于保护现有数据的环境差异，验收使用独立数据库/集合。完整套件存在 5 条上游 Pydantic context 序列化 warning，未改上下文/长期记忆业务来消除警告。
+- 与文档不一致：上述环境隔离、最终审查在 FIX-12 提交内补齐 FIX-10 初始化边界；其余按清单执行，不涉及鉴权、patient_id 校验、知识库重构或需求文件改动。

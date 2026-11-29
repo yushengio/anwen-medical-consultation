@@ -54,6 +54,7 @@ def test_dependency_health_exposes_exception_type_only(monkeypatch, dependency):
     monkeypatch.setattr(main, "get_redis_client", redis)
     monkeypatch.setattr(main, "get_minio_client", lambda: SimpleNamespace(bucket_exists=fail if dependency == "minio" else lambda *args: True))
     monkeypatch.setattr(main, "check_milvus_health", fail if dependency == "milvus" else lambda: None)
+    monkeypatch.setattr(main, "get_milvus_dependency", lambda: "test-alias")
     monkeypatch.setattr(main, "get_neo4j_driver", lambda: SimpleNamespace(verify_connectivity=async_fail if dependency == "neo4j" else ok))
     app = FastAPI()
     app.add_api_route("/health/deps", main.health_deps)
@@ -61,4 +62,36 @@ def test_dependency_health_exposes_exception_type_only(monkeypatch, dependency):
     response = TestClient(app).get("/health/deps")
     assert response.status_code == 200
     assert response.json()["dependencies"][dependency] == {"ok": False, "error": "ConnectionRefusedError"}
+    assert SECRET_ERROR not in response.text
+
+
+def test_dependency_health_catches_initial_milvus_connection_failure(monkeypatch):
+    async def ok(*args):
+        return None
+
+    async def redis_client():
+        return SimpleNamespace(ping=ok)
+
+    class Connection:
+        async def __aenter__(self):
+            return SimpleNamespace(execute=ok)
+
+        async def __aexit__(self, *args):
+            return False
+
+    monkeypatch.setattr(main, "engine", SimpleNamespace(connect=Connection))
+    monkeypatch.setattr(main, "get_redis_client", redis_client)
+    monkeypatch.setattr(main, "get_minio_client", lambda: SimpleNamespace(bucket_exists=lambda *args: True))
+    monkeypatch.setattr(main, "get_neo4j_driver", lambda: SimpleNamespace(verify_connectivity=ok))
+    def connection_failure():
+        raise ConnectionRefusedError(SECRET_ERROR)
+
+    app = FastAPI()
+    app.add_api_route("/health/deps", main.health_deps)
+    app.dependency_overrides[main.get_milvus_dependency] = connection_failure
+    monkeypatch.setattr(main, "get_milvus_dependency", connection_failure)
+    response = TestClient(app, raise_server_exceptions=False).get("/health/deps")
+    assert response.status_code == 200
+    assert response.json()["status"] == "degraded"
+    assert response.json()["dependencies"]["milvus"]["error"] == "ConnectionRefusedError"
     assert SECRET_ERROR not in response.text

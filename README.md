@@ -67,6 +67,8 @@ Milvus `symptom_index` 向量数为 5,998，与 PostgreSQL 症状行数一致。
 
 ## 智慧问诊
 
+内部节点与条件分支见[智慧问诊状态图](docs/inquiry_graph.md)。
+
 ```text
 收到患者消息
   ├─ 退出词 → 固定结束文案，结束会话

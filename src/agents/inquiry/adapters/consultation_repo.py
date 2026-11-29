@@ -137,5 +137,3 @@ async def load_patient_context(
     finally:
         if _own_session:
             await db.close()
-
-
